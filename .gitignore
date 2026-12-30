@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.log
+.playwright-mcp
+.env
+.env.*
+local.settings.json
+launch
