@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { native, nativeReady } from '../native/native';
+
+await nativeReady();
 
 /** Small seeded PRNG so every visit gets the same world. */
 export const rng = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -13,13 +16,18 @@ export function lattice(n: number, seed: number): (u: number, v: number) => numb
   };
 }
 
-/** R: puddle field, GB: fine grain. Replaces per-pixel procedural noise in the floor shader. */
-export function noiseTexture(): THREE.DataTexture {
+/** The pixels below also exist in Blood (native/textures.blood), which is faster. These are the fallback: change both. */
+export function noisePixels(): Uint8Array<ArrayBuffer> {
   const S = 256, d = new Uint8Array(S * S * 4), a = lattice(9, 3), b = lattice(24, 5), g1 = lattice(64, 7), g2 = lattice(64, 11);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S, i = (x + y * S) * 4;
     d[i] = 255 * (a(u, v) * 0.68 + b(u, v) * 0.32); d[i + 1] = 255 * g1(u, v); d[i + 2] = 255 * g2(u, v); d[i + 3] = 255;
   }
+  return d;
+}
+/** R: puddle field, GB: fine grain. Replaces per-pixel procedural noise in the floor shader. */
+export function noiseTexture(): THREE.DataTexture {
+  const S = 256, d = native('gle_noise', S * S * 4) ?? noisePixels();
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
@@ -40,8 +48,7 @@ function cells(n: number, seed: number): (u: number, v: number) => number {
   return (u, v) => { const x = wrap(u) * n, y = wrap(v) * n, i = x | 0, j = y | 0; let a = 9, b = 9; for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const k = ((i + p + n) % n) + ((j + q + n) % n) * n, d = Math.hypot(i + p + px[k] - x, j + q + py[k] - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
 }
 
-/** Eleven tileable greyscale details (0.5 = neutral) in one texture array: one sampler, one upload, no downloads. */
-export function detailTexture(): THREE.DataArrayTexture {
+export function detailPixels(): Uint8Array<ArrayBuffer> {
   const S = 256, T = Math.PI * 2, data = new Uint8Array(S * S * 11), n1 = grid(12, 12, 21), n2 = grid(40, 40, 22), n3 = grid(110, 110, 23), strand = grid(70, 3, 24), strand2 = grid(26, 2, 25), brush = grid(3, 120, 26), grain = grid(5, 60, 27), warp = grid(3, 6, 28), hide = cells(13, 29), crack = cells(4, 30);
   const f: ((u: number, v: number) => number)[] = [
     () => 0.5,
@@ -57,6 +64,11 @@ export function detailTexture(): THREE.DataArrayTexture {
     (u, v) => { const x = wrap(u * 5) - 0.5, y = wrap(v * 5) - 0.5, d = Math.hypot(x, y); return 0.36 + n1(u, v) * 0.16 + n2(u, v) * 0.12 + (d < 0.15 ? 0.3 * (1 + (y - x)) : d < 0.2 ? -0.3 : 0); },
   ];
   for (let k = 0; k < 11; k++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) data[k * S * S + y * S + x] = 255 * Math.min(1, Math.max(0, f[k](x / S, y / S)));
+  return data;
+}
+/** Eleven tileable greyscale details (0.5 = neutral) in one texture array: one sampler, one upload, no downloads. */
+export function detailTexture(): THREE.DataArrayTexture {
+  const S = 256, data = native('gle_detail', S * S * 11) ?? detailPixels();
   const t = new THREE.DataArrayTexture(data, S, S, 11); t.format = THREE.RedFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.unpackAlignment = 1; t.needsUpdate = true;
   return t;
 }

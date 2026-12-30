@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --port 5199 --strictPort",
     "lan": "vite build && vite preview --host --port 5198 --strictPort",
+    "native": "tools/build-native.sh",
     "bake": "node tools/bake-models.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

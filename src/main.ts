@@ -9,6 +9,7 @@ import '@fontsource/tiro-devanagari-sanskrit/latin.css';
 import '@fontsource/tiro-devanagari-sanskrit/latin-ext.css';
 import './ui/ui.css';
 import './ui/brand.css';
+import { loadNative } from './native/native';
 
 const bar = document.querySelector<HTMLElement>('#boot b')!;
 const fail = (msg: string) => { const b = document.querySelector('#boot')!; b.innerHTML = '<strong>Proof by Combat</strong><p></p>'; b.querySelector('p')!.textContent = msg; };
@@ -22,7 +23,7 @@ function preload(): void {
 
 async function boot(): Promise<void> {
   // the 3D engine is its own chunk, so the title paints immediately
-  preload();
+  preload(); loadNative();
   const [{ Stage }, { Game }] = await Promise.all([import('./render/stage'), import('./game')]);
   bar.style.transform = 'scaleX(.45)';
   let stage;

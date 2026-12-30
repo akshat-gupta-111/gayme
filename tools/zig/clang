@@ -1,0 +1,5 @@
+#!/bin/bash
+# Lets Blood compile for WebAssembly with Zig instead of a full LLVM install.
+# zig cc has its own name for bare WebAssembly and rejects a lone "--"; Blood passes absolute paths, so dropping it is safe.
+a=(); for x in "$@"; do [ "$x" = "--" ] || a+=("${x//wasm32-unknown-unknown/wasm32-freestanding}"); done
+exec "${ZIG:-zig}" cc "${a[@]}"

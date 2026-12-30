@@ -1,0 +1,178 @@
+/// The surface patterns the renderer needs at startup. Same pictures as the TypeScript fallback in
+/// src/render/textures.ts; tests/native.test.ts compares them pixel by pixel.
+namespace gle.textures;
+
+/// Pixels along one edge of a texture.
+pub const SIZE: u64 = 256
+/// Patterns in the detail texture.
+pub const LAYERS: u64 = 11
+
+/// Tileable value noise on a grid of `nx` by `ny` points.
+pub struct Grid { pub nx: u64, pub ny: u64, pub g: Vec<f32> }
+/// Tileable cell noise: one point in each of `n` by `n` squares.
+pub struct Cells { pub n: u64, pub px: Vec<f32>, pub py: Vec<f32> }
+
+/// The next number of the small seeded generator the whole game uses.
+pub fn next(seed: u64) -> u64 { seed * 16807 % 2147483647 }
+
+pub fn randoms(count: u64, mut seed: u64) -> Vec<f32> {
+    let out = Vec.with_capacity<f32>(count)
+    for _i in 0..count {
+        seed = next(seed)
+        out.push((seed.to_f64() / 2147483647.0).to_f32())
+    }
+    out
+}
+
+pub fn grid(nx: u64, ny: u64, seed: u64) -> Grid {
+    let s: u64 = seed
+    Grid { nx, ny, g: randoms(nx * ny, mut s) }
+}
+
+pub fn cells(n: u64, seed: u64) -> Cells {
+    let s: u64 = seed
+    let px = randoms(n * n, mut s)
+    let py = randoms(n * n, mut s)
+    Cells { n, px, py }
+}
+
+@inline
+pub fn wrap(v: f64) -> f64 { v - std.f64.floor(v) }
+@inline
+pub fn ease(a: f64) -> f64 { a * a * (3.0 - 2.0 * a) }
+
+@inline
+pub fn at(m: Grid, u: f64, v: f64) -> f64 {
+    let x: f64 = wrap(u) * m.nx.to_f64()
+    let y: f64 = wrap(v) * m.ny.to_f64()
+    let i: u64 = x.to_u64() % m.nx
+    let j: u64 = y.to_u64() % m.ny
+    let a: f64 = ease(x - std.f64.floor(x))
+    let b: f64 = ease(y - std.f64.floor(y))
+    let i1: u64 = if i + 1 == m.nx { 0 } else { i + 1 }
+    let j0: u64 = j * m.nx
+    let j1: u64 = if j + 1 == m.ny { 0 } else { j0 + m.nx }
+    let top: f64 = m.g[i + j0].to_f64() * (1.0 - a) + m.g[i1 + j0].to_f64() * a
+    let low: f64 = m.g[i + j1].to_f64() * (1.0 - a) + m.g[i1 + j1].to_f64() * a
+    top * (1.0 - b) + low * b
+}
+
+/// Distance to the second nearest point minus distance to the nearest: small along the borders.
+@inline
+pub fn border(c: Cells, u: f64, v: f64) -> f64 {
+    let x: f64 = wrap(u) * c.n.to_f64()
+    let y: f64 = wrap(v) * c.n.to_f64()
+    let i: u64 = x.to_u64() % c.n
+    let j: u64 = y.to_u64() % c.n
+    let fx: f64 = x - i.to_f64()
+    let fy: f64 = y - j.to_f64()
+    let near: f64 = 81.0
+    let second: f64 = 81.0
+    for q in 0..3u64 {
+        let row: u64 = (j + q + c.n - 1) % c.n * c.n
+        for p in 0..3u64 {
+            let k: u64 = (i + p + c.n - 1) % c.n + row
+            let dx: f64 = p.to_f64() - 1.0 + c.px[k].to_f64() - fx
+            let dy: f64 = q.to_f64() - 1.0 + c.py[k].to_f64() - fy
+            let d: f64 = dx * dx + dy * dy
+            if d < near {
+                second = near
+                near = d
+            } else if d < second { second = d }
+        }
+    }
+    std.f64.sqrt(second) - std.f64.sqrt(near)
+}
+
+@inline
+pub fn byte(v: f64) -> u8 { (255.0 * std.f64.min(1.0, std.f64.max(0.0, v))).to_u8() }
+
+/// Eleven greyscale patterns, one after another. `out` holds SIZE * SIZE * LAYERS bytes.
+pub fn detail(mut out: [u8]) {
+    let n1 = grid(12, 12, 21)
+    let n2 = grid(40, 40, 22)
+    let n3 = grid(110, 110, 23)
+    let strand = grid(70, 3, 24)
+    let strand2 = grid(26, 2, 25)
+    let brush = grid(3, 120, 26)
+    let grain = grid(5, 60, 27)
+    let warp = grid(3, 6, 28)
+    let hide = cells(13, 29)
+    let crack = cells(4, 30)
+    let tau: f64 = std.f64.TAU
+    let area: u64 = SIZE * SIZE
+    // what depends on one coordinate alone is worked out once
+    let weave = Vec.with_capacity<f64>(SIZE)
+    for i in 0..SIZE { weave.push(0.22 * std.f64.sin(i.to_f64() / 256.0 * 34.0 * tau)) }
+    for y in 0..SIZE {
+        let v: f64 = y.to_f64() / 256.0
+        let sway: f64 = std.f64.sin(v * tau)
+        for x in 0..SIZE {
+            let u: f64 = x.to_f64() / 256.0
+            let o: u64 = y * SIZE + x
+            let a: f64 = at(n1, u, v)
+            let b: f64 = at(n2, u, v)
+            let c: f64 = at(n3, u, v)
+            out[o] = 127
+            out[area + o] = byte(0.5 + (c - 0.5) * 0.7 + (a - 0.5) * 0.5)
+            out[area * 2 + o] = byte(0.15 + at(strand, u + 0.012 * sway, v) * 0.5 + at(strand2, u + 0.02 * sway, v) * 0.45)
+            let kx: f64 = std.f64.abs(wrap(u * 8.0) - 0.5)
+            let ky: f64 = v * 12.0 + kx * 1.5
+            let k2: f64 = kx * kx * 4.0
+            let seam: f64 = if kx < 0.05 { 0.55 } else { 1.0 }
+            out[area * 3 + o] = byte(0.18 + 0.62 * std.f64.pow(std.f64.abs(std.f64.sin(ky * std.f64.PI)), 0.6) * (1.0 - k2 * k2 * k2) * seam + c * 0.14)
+            out[area * 4 + o] = byte(0.5 + 0.3 * std.f64.sin((u + v) * 22.0 * tau) + (b - 0.5) * 0.45)
+            out[area * 5 + o] = byte(0.2 + std.f64.min(1.0, border(hide, u, v) * 3.2) * 0.45 + b * 0.2)
+            out[area * 6 + o] = byte(0.2 + at(brush, u, v) * 0.6)
+            out[area * 7 + o] = byte(0.5 + weave[x] + weave[y] + (b - 0.5) * 0.2)
+            let e: f64 = border(crack, u, v)
+            let gap: f64 = if e < 0.035 { 0.35 * (1.0 - e / 0.035) } else { 0.0 }
+            out[area * 8 + o] = byte(0.3 + a * 0.22 + b * 0.2 + c * 0.18 - gap)
+            let ring: f64 = std.f64.abs(wrap(v * 9.0 + at(warp, u, v) * 2.2) - 0.5) * 2.0
+            out[area * 9 + o] = byte(0.22 + ring * 0.32 + at(grain, u, v) * 0.34)
+            let rx: f64 = wrap(u * 5.0) - 0.5
+            let ry: f64 = wrap(v * 5.0) - 0.5
+            let d2: f64 = rx * rx + ry * ry
+            let rivet: f64 = if d2 < 0.0225 { 0.3 * (1.0 + (ry - rx)) } else if d2 < 0.04 { -0.3 } else { 0.0 }
+            out[area * 10 + o] = byte(0.36 + a * 0.16 + b * 0.12 + rivet)
+        }
+    }
+}
+
+/// Red: puddles. Green and blue: fine grain. `out` holds SIZE * SIZE * 4 bytes.
+pub fn noise(mut out: [u8]) {
+    let a = grid(9, 9, 3)
+    let b = grid(24, 24, 5)
+    let g1 = grid(64, 64, 7)
+    let g2 = grid(64, 64, 11)
+    for y in 0..SIZE {
+        let v: f64 = y.to_f64() / 256.0
+        for x in 0..SIZE {
+            let u: f64 = x.to_f64() / 256.0
+            let i: u64 = (y * SIZE + x) * 4
+            out[i] = byte(at(a, u, v) * 0.68 + at(b, u, v) * 0.32)
+            out[i + 1] = byte(at(g1, u, v))
+            out[i + 2] = byte(at(g2, u, v))
+            out[i + 3] = 255
+        }
+    }
+}
+
+/// Both exports answer 0 when the buffer has the wrong size, 1 when it was filled.
+@export("gle_detail")
+pub fn gle_detail(mut out: [u8]) -> u32 {
+    if out.len() != SIZE * SIZE * LAYERS { return 0 }
+    detail(mut out)
+    1
+}
+
+@export("gle_noise")
+pub fn gle_noise(mut out: [u8]) -> u32 {
+    if out.len() != SIZE * SIZE * 4 { return 0 }
+    noise(mut out)
+    1
+}
+
+/// Keeps both exports in the build: only what this function reaches is linked.
+@export("gle_root")
+pub fn root(mut out: [u8]) -> u32 { gle_detail(mut out) + gle_noise(mut out) }

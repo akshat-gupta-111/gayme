@@ -16,7 +16,7 @@ Measured on an 8-core Apple silicon Mac:
 | Work | Cost in TypeScript | Decision |
 | --- | --- | --- |
 | Fight rules and CPU player | about 1.3 microseconds a tick, 0.008% of a 60 FPS frame | Stay in TypeScript: nothing to gain |
-| Surface textures at startup | about 100 ms, blocking the page | **Move to Blood** |
+| Surface textures at startup | about 100 ms, blocking the page | **In Blood**: about 35 ms |
 | Drawing (shaders, shadows, glow) | most of each frame | GPU work: tuned in three.js, not in Blood |
 
 Move more to Blood only when a measurement shows it costs real time. The built `.wasm` is committed, so a deploy never depends on the pre-alpha Blood toolchain.

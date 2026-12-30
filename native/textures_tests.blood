@@ -1,0 +1,17 @@
+namespace gle.textures;
+
+test "the generator matches the game's" {
+    assert next(1) == 16807
+    assert next(16807) == 282475249
+}
+
+test "noise repeats without a seam" {
+    let g = grid(12, 12, 21)
+    assert std.f64.abs(at(g, 0.0, 0.3) - at(g, 1.0, 0.3)) < 0.000001
+    assert std.f64.abs(at(g, 0.4, 0.999999) - at(g, 0.4, 0.0)) < 0.001
+}
+
+test "a buffer of the wrong size is refused" {
+    let small: Vec<u8> = Vec.filled(16, 0)
+    assert root(mut small) == 0
+}

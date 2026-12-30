@@ -1,0 +1,9 @@
+/// Heavy number work for the browser, built to src/native/textures.wasm by `npm run native`.
+Package {
+    name: "gle-native"
+    src: "."
+    entry: "gle.textures.root"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["gle_*"] }
+}

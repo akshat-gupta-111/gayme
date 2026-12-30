@@ -16,6 +16,7 @@ npm run typecheck
 npm test           # combat rules and roster balance; the balance half alone: npx vitest run tests/balance
 npm run build      # typecheck + production bundle in dist/
 npm run preview    # serve dist/ at http://localhost:5198
+npm run native     # test native/ (Blood) and rebuild src/native/textures.wasm
 npm run bake       # re-sculpt every model; for one: node tools/bake-models.mjs curie
 ```
 
@@ -107,6 +108,14 @@ An AI that has read every mantra and took the body of Ravan. Try him at once wit
 - Emotes: `src/boss/emotes.ts`, a line and a pose each. They play in turn, so none repeats before all have been seen. Add one to `EMOTES` and a case to `flexPose` before the `default`.
 - Seals, speech bubble and hints: `src/boss/hud.ts`. The arrival as cubes: `src/boss/entrance.ts` (picture) and `entry.ts` (words, sounds, skipping). It plays before the match, not before a rematch, and the sim waits for it.
 - He has twenty arms and ten heads, as in the Ramayana. The thousand arms belong to another king, Kartavirya Arjuna. The claps, the change of shape and the storm-cloud colour follow Aranya Kanda 49. The verses are the first of the Shiva Tandava Stotra. The nectar in his navel comes from later tellings: call it a legend.
+
+## Blood
+
+`native/` holds number work written in [Blood](https://github.com/anomalyco/blood) and compiled to WebAssembly: today the surface textures made at startup (about 100 ms in TypeScript, 35 ms in Blood).
+
+- `npm run native` tests it, builds it and writes `src/native/textures.wasm`. **Commit that file:** deploys never run Blood, which is pre-alpha. It needs Blood plus Zig (`ZIG=/path/to/zig`) or LLVM with `wasm-ld`.
+- `src/native/native.ts` loads it. If that fails, the TypeScript version in `textures.ts` runs instead, so a change to one needs the same change in the other; `tests/native.test.mjs` compares them.
+- Measure before moving anything else. The fight and the CPU player take 0.008% of a frame: there is nothing to gain there.
 
 ## Rules that keep it working
 
