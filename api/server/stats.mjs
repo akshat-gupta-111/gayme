@@ -93,6 +93,8 @@ let fullOn = '';
 /** POST /api/pulse */
 export async function takePulse(request, run, env = {}, now = Date.now()) {
   if (/bot|crawl|spider|headless|lighthouse|preview/i.test(request.headers.get('user-agent') ?? '')) return json({ quiet: true, full: true });
+  // no database yet: tell the game to stop sending, without an error in the player's console
+  if (!run) return json({ quiet: true, full: true });
   // once today's allowance is gone, answer without touching the database
   if (fullOn === dayOf(now)) return json({ quiet: true, full: true });
   return open(request, run, async (b) => { const out = await pulse(b, {}, run, now, options(env)); if (out?.full) fullOn = dayOf(now); return out; });
