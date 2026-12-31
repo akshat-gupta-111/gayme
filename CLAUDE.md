@@ -2,7 +2,7 @@
 
 > Built on Proof by Combat. In this first draft the scientists, their arenas, stories and rules are still here on purpose: new characters reuse their logic with new visuals. See [docs/PLAN.md](docs/PLAN.md).
 
-A 3D browser fighting game where the attacks are laws of physics. One developer, twelve scientists and a final boss, fourteen arenas, solo against the CPU or two players online, no login. The only backend is a small matching function for two-player games. Live at https://gayme.akshatcodes.me.
+A 3D browser fighting game where the attacks are laws of physics. One developer, fourteen scientists and a final boss, sixteen arenas, solo against the CPU or two players online, no login. The only backend is a small matching function for two-player games. Live at https://gayme.akshatcodes.me.
 
 Stack: Vite, TypeScript (strict), three.js, cannon-es (loose props only), Vitest. No UI framework. Everything visual or audible is made in code: models are sculpted by a script, textures and sounds are generated at runtime.
 
