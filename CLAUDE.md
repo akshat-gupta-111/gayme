@@ -292,4 +292,6 @@ The site is on Vercel's free plan, configured by `vercel.json`, and connected to
 - **A push to any other branch** gets its own preview link instead. Use a branch for anything unfinished.
 - **Two-player matching needs an Upstash Redis database** connected to the Vercel project (it sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`). Without one, `/api/meet` answers 503 and the hosted site is solo only.
 
+- **Tests never see the live settings.** Vercel runs them with the real database in the environment; `tests/setup.mjs` removes it. Add any new secret's name there.
+
 Never commit `.env*` or `.vercel/`.

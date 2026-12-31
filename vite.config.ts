@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { lan } from './tools/lan.mjs';
 
 /** Changes with anything that two linked computers must have in common: the simulation, and what they say to each other. */
@@ -16,4 +16,5 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
     rolldownOptions: { input: ['index.html', 'admin.html'], output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules\/three/ }] } } },
   },
+  test: { setupFiles: ['tests/setup.mjs'] },
 });
