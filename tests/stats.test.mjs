@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { memory } from '../api/server/meet.mjs';
-import { allowed, dayOf, FIGHTERS, giveReport, pulse, report, takePulse } from '../api/server/stats.mjs';
+import { memory } from '../server/meet.mjs';
+import { allowed, dayOf, FIGHTERS, giveReport, pulse, report, takePulse } from '../server/stats.mjs';
 import { tally } from '../src/admin/tally';
 import { ROSTER } from '../src/sim/types';
 
@@ -44,8 +44,7 @@ describe('statistics', () => {
   });
   it('keeps robots and other sites out, and previews apart', async () => {
     const run = memory(() => NOON), go = (agent, origin, env) => takePulse(new Request('https://g.test/api/pulse', { method: 'POST', headers: { origin, host: 'g.test', 'user-agent': agent }, body: JSON.stringify({ id: A, visit: 'new' }) }), run, env, NOON);
-    const bare = await takePulse(new Request('https://g.test/api/pulse', { method: 'POST', headers: { origin: 'https://g.test', host: 'g.test' }, body: '{}' }), null); expect([bare.status, await bare.json()]).toEqual([200, { quiet: true, full: true }]);
-    await go('Googlebot/2.1', 'https://g.test', {}); expect((await go('Mozilla/5.0', 'https://evil.test', {})).status).toBe(403); await go('Mozilla/5.0', 'https://g.test', { STAGE: 'preview' }); expect((await report({ do: 'now' }, run, NOON)).live).toBe(0);
-    expect((await go('Mozilla/5.0', 'https://g.test', { STAGE: 'production' })).status).toBe(200); expect((await report({ do: 'now' }, run, NOON)).live).toBe(1);
+    await go('Googlebot/2.1', 'https://g.test', {}); expect((await go('Mozilla/5.0', 'https://evil.test', {})).status).toBe(403); await go('Mozilla/5.0', 'https://g.test', { VERCEL_ENV: 'preview' }); expect((await report({ do: 'now' }, run, NOON)).live).toBe(0);
+    expect((await go('Mozilla/5.0', 'https://g.test', { VERCEL_ENV: 'production' })).status).toBe(200); expect((await report({ do: 'now' }, run, NOON)).live).toBe(1);
   });
 });

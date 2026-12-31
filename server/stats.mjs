@@ -14,7 +14,7 @@
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export const FIGHTERS = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'ravan'];
+export const FIGHTERS = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'hawking', 'ramanujan', 'ravan'];
 const MODES = ['solo', 'duel', 'daily', 'trial', 'two'], DEVICES = ['phone', 'tablet', 'computer'], KINDS = ['new', 'back', 'again'];
 const LIVE = 200, KEEP_DAYS = 400, SHOWN = 100, MAX_BODY = 4000, DAY = 864e5;
 /** commands a day; 9,000 is about half of Upstash's free 500,000 a month */
@@ -30,7 +30,7 @@ const source = (s) => (typeof s === 'string' && /^[a-z0-9][a-z0-9.-]{0,39}$/.tes
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 
 /** Record one message. Returns null for nonsense, otherwise whether the browser should send less. */
-export async function pulse(b, where, run, now = Date.now(), { prefix = 'gle:s:', allowance = ALLOWANCE } = {}) {
+export async function pulse(b, where, run, now = Date.now(), { prefix = 'gayme:s:', allowance = ALLOWANCE } = {}) {
   if (!b || typeof b !== 'object' || !isId(b.id)) return null;
   const today = dayOf(now), day = `${prefix}d:${today}`, live = `${prefix}live`, users = `${prefix}users`;
   if (b.forget === true) { await run([['HDEL', users, b.id], ['ZREM', live, b.id]]); return { ok: true }; }
@@ -57,7 +57,7 @@ const pairs = (flat) => { const o = {}; for (let i = 0; i < (flat?.length ?? 0);
 /** finished days never change, so a warm server keeps them */
 const kept = new WeakMap();
 
-export async function report(b, run, now = Date.now(), { prefix = 'gle:s:', allowance = ALLOWANCE } = {}) {
+export async function report(b, run, now = Date.now(), { prefix = 'gayme:s:', allowance = ALLOWANCE } = {}) {
   const live = `${prefix}live`, users = `${prefix}users`, today = dayOf(now);
   if (b?.do === 'now') { const [on, d] = await run([['ZCOUNT', live, now, '+inf'], ['HGETALL', `${prefix}d:${today}`]]); return { live: on, today: { day: today, f: pairs(d) } }; }
   if (b?.do !== 'all') return null;
@@ -87,17 +87,15 @@ async function open(request, run, fn) {
   try { const out = await fn(body); return out ? json(out) : json({ error: 'bad request' }, 400); } catch (e) { console.error('stats:', e?.message); return json({ error: 'unavailable' }, 502); }
 }
 
-/** set STAGE to anything but `production` on a test copy that shares the live database. Azure does not tell us the country, so it is always `??` */
-const options = (env) => ({ prefix: !env.STAGE || env.STAGE === 'production' ? 'gle:s:' : 'gle:test:s:' });
+/** previews share the live database, so their numbers are kept apart */
+const options = (env) => ({ prefix: !env.VERCEL_ENV || env.VERCEL_ENV === 'production' ? 'gayme:s:' : 'gayme:test:s:' });
 let fullOn = '';
 /** POST /api/pulse */
 export async function takePulse(request, run, env = {}, now = Date.now()) {
   if (/bot|crawl|spider|headless|lighthouse|preview/i.test(request.headers.get('user-agent') ?? '')) return json({ quiet: true, full: true });
-  // no database yet: tell the game to stop sending, without an error in the player's console
-  if (!run) return json({ quiet: true, full: true });
   // once today's allowance is gone, answer without touching the database
   if (fullOn === dayOf(now)) return json({ quiet: true, full: true });
-  return open(request, run, async (b) => { const out = await pulse(b, {}, run, now, options(env)); if (out?.full) fullOn = dayOf(now); return out; });
+  return open(request, run, async (b) => { const out = await pulse(b, { country: request.headers.get('x-vercel-ip-country') }, run, now, options(env)); if (out?.full) fullOn = dayOf(now); return out; });
 }
 
 /** The key must be long, because its length is what makes guessing hopeless. */

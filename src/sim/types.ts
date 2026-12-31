@@ -1,6 +1,6 @@
 import type { Btn, ComboId } from './combos';
 /** The whole roster, in unlock order. */
-export const ROSTER = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'ravan'] as const;
+export const ROSTER = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'hawking', 'ramanujan', 'ravan'] as const;
 export type FighterId = (typeof ROSTER)[number];
 export type Law = 'force' | 'field' | 'frame';
 export type Side = 0 | 1;
@@ -19,6 +19,8 @@ export interface Input {
   law?: Law;
   ult?: boolean;
   special?: boolean;
+  /** call the teammate */
+  assist?: boolean;
   mash?: boolean;
   /** the final boss only, ignored for everybody else: reach for the rival's neck, or grow into a giant */
   grab?: boolean; giant?: boolean;
@@ -26,7 +28,7 @@ export interface Input {
 
 export type State =
   | 'idle' | 'move' | 'air' | 'strike' | 'airstrike' | 'guard' | 'cast' | 'rush' | 'recover'
-  | 'hit' | 'stagger' | 'frozen' | 'down' | 'getup' | 'clash' | 'ultcast' | 'spcast' | 'spdash' | 'scene' | 'caught' | 'win' | 'dead' | 'link' | 'flex'
+  | 'hit' | 'stagger' | 'frozen' | 'down' | 'getup' | 'clash' | 'ultcast' | 'spcast' | 'spdash' | 'scene' | 'caught' | 'win' | 'dead' | 'link' | 'flex' | 'call'
   /** the final boss: reaching for a neck, holding it, and towering; and the one he holds */
   | 'reach' | 'grab' | 'giant' | 'held' | 'wake';
 
@@ -64,6 +66,10 @@ export interface Fighter {
   used: Law[];
   /** the special move has been spent: one per match */
   special: boolean;
+  /** who waits outside the ring, and whether they have already been called in this match */
+  mate: FighterId | null; called: boolean;
+  /** Ramanujan: seconds during which every blow lands with only the golden ratio of its strength */
+  less: number;
   /** Patanjali: seconds spent without moving */
   still: number;
   /** seconds left of: left and right swapped, arms numb, feet rooted */
@@ -88,6 +94,7 @@ export const ENTITY_KINDS = [
   'alpha', 'glow', 'decay', 'nobel', 'arc', 'rotor', 'resonance', 'coil', 'momentum', 'burst', 'rotate', 'symmetry',
   'sine', 'eclipse', 'spin', 'circle', 'wheel', 'pull', 'cycle', 'bees', 'needle', 'smoke', 'marma', 'kit', 'breath', 'om', 'nirodha', 'limbs',
   'chips', 'search', 'loop', 'verbox', 'crescent', 'peak', 'maya', 'heads', 'quake',
+  'radiation', 'horizon', 'drag', 'evaporate', 'series', 'taxicab', 'fraction', 'pages',
 ] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export interface Entity {
@@ -99,12 +106,14 @@ export interface Entity {
   ox: number; amp: number; hits: number;
 }
 
+import type { HomeEvent } from './home';
 import type { SpiritEvent } from './spirit';
 /** how a seal on the final boss's nectar can break */
 export type SealWhy = 'pride' | 'counter' | 'parry' | 'grip';
 export type Phase = 'intro' | 'fight' | 'ko' | 'over';
 
 export type GameEvent =
+  | HomeEvent
   | { type: 'round'; n: number }
   | { type: 'fight' }
   | { type: 'cast'; side: Side; law: Law; countering: boolean }
@@ -113,7 +122,9 @@ export type GameEvent =
   | { type: 'ultfire'; side: Side }
   | { type: 'specialcast'; side: Side }
   /** the special connected: both computers play the cutscene for SCENE_TIME while the fight stands still */
-  | { type: 'scene'; side: Side }
+  | { type: 'scene'; side: Side; /** the teammate, when it is their film */ who?: FighterId }
+  | { type: 'assist'; side: Side; who: FighterId }
+  | { type: 'sceneGo'; side: Side; /** the prelude is over */ who: FighterId }
   | { type: 'sceneEnd'; side: Side }
   | { type: 'heal'; side: Side; amount: number }
   | { type: 'hit'; side: Side; by: Side; dmg: number; x: number; y: number; heavy: boolean; key: LawKey | 'strike'; dir: number; ko: boolean }
@@ -136,7 +147,7 @@ export type GameEvent =
   | { type: 'topple'; side: Side }
   | { type: 'swap'; side: Side; from: number; to: number }
   | { type: 'absorb'; side: Side; x: number; y: number }
-  | { type: 'nope'; side: Side; why: 'energy' | 'ult' | 'special' | 'spent' | 'numb' | 'mute' }
+  | { type: 'nope'; side: Side; why: 'energy' | 'ult' | 'special' | 'spent' | 'numb' | 'mute' | 'mate' | 'called' }
   /** the final boss had no health left, and a new head took over */
   | { type: 'reborn'; side: Side }
   /** the final boss shows off, and is open while he does; `n` counts his emotes */
@@ -157,5 +168,5 @@ export type GameEvent =
   | { type: 'over'; winner: Side };
 
 /** `edge` multiplies what side 0 deals: the player's experience, solo only */
-export interface Mods { gravity: number; energy: number; damage: number; clocks: number; edge: number; /** the final boss on side 1: rises once a round, thinks faster */ boss: boolean }
+export interface Mods { gravity: number; energy: number; damage: number; clocks: number; edge: number; /** the final boss on side 1: rises once a round, thinks faster */ boss: boolean; /** whose home ground this is, and whether it helps both players alike */ home?: FighterId | null; shared?: boolean; /** the first round waits until both have had their say; a strike cuts it short */ talk?: boolean }
 export const NO_MODS: Mods = { gravity: 1, energy: 1, damage: 1, clocks: 1, edge: 1, boss: false };

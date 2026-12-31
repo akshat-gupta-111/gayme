@@ -1,16 +1,26 @@
 import { Boss } from './boss';
-import { done, LINK, open, type Btn, type Combo } from './combos';
+import { Home } from './home';
+import { done, LINK, open, type Btn, type Combo, OWN_DO } from './combos';
 import { Spirit, SPIRIT } from './spirit';
 import { BEATS, NO_MODS, type Entity, type EntityKind, type Fighter, type FighterId, type GameEvent, type Input, type Law, type LawKey, type Mods, type Phase, type Side, type State } from './types';
-import { BEES, OM, PENUMBRA, SCENE_TIME, SINE_SPAN, SPECIAL_DMG, SPECIAL_FREEZE, SPECIAL_HP, SPECIAL_REACH, SPECIAL_SPEED, SPECIAL_WINDUP, UMBRA, SEARCH, VERBOX, WHEEL_DRAG, WHEEL_V, COUNTER_POWER, COUNTER_WINDUP, DT, G, LEVER_REACH, MOVES, NODE_GAP, PARRY_WINDOW, PENDULUM_T, PULSES, ROUND_TIME, SPEED, STRIKES, ULT_CINEMATIC, ULT_DMG, ULT_WINDUP, MAX_SEP, WALL, BOSS, FORM, GIANT, GRIP, RAVAN } from './tuning';
+import { INTRO, PRELUDE, ASSIST, BURSTS, FRACTION, HORIZON, PAGES, SERIES, TAXICAB, BEES, OM, PENUMBRA, SCENE_TIME, SINE_SPAN, SPECIAL_DMG, SPECIAL_FREEZE, SPECIAL_HP, SPECIAL_REACH, SPECIAL_SPEED, SPECIAL_WINDUP, UMBRA, SEARCH, VERBOX, WHEEL_DRAG, WHEEL_V, COUNTER_POWER, COUNTER_WINDUP, DT, G, LEVER_REACH, MOVES, NODE_GAP, PARRY_WINDOW, PENDULUM_T, PULSES, ROUND_TIME, SPEED, STRIKES, ULT_CINEMATIC, ULT_DMG, ULT_WINDUP, MAX_SEP, WALL, BOSS, FORM, GIANT, GRIP, RAVAN } from './tuning';
 import { cos, sin, sq } from './trig';
 
-type Action = 'jump' | 'strike' | Law | 'ult' | 'special';
+type Action = 'jump' | 'strike' | Law | 'ult' | 'special' | 'assist';
 /** the last button pressed, kept for a moment; in a combo also those after it, so that fast fingers lose nothing */
 interface Buffer { action: Action | null; ttl: number; next: Action[] }
 export interface Clash { law: Law | 'ult'; t: number; /** -1 side 1 winning … +1 side 0 winning */ bal: number }
 
+export interface Carry { wins: number; ult: number; energy: number; special: boolean; called: boolean }
+/** a teammate on their way to the rival */
+export interface Aid { who: FighterId; x: number; face: 1 | -1; t: number }
+export interface Checkpoint { round: number; spirit: [number, number]; who: [Carry, Carry] }
+
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+/** a copy of plain data: numbers, strings, lists and simple objects, which is all a fight is made of */
+const copy = <T>(v: T): T => { if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(copy) as T; const o: Record<string, unknown> = {}; for (const k in v) o[k] = copy(v[k]); return o as T; };
+/** a whole fight at one moment. Two-player matches go back to one of these when the other player did something unexpected. */
+export type Snapshot = Pick<Fight, 'phase' | 'phaseT' | 'round' | 'time' | 'hitstop' | 'tick' | 'winner' | 'fighters' | 'entities' | 'events' | 'clash' | 'scene' | 'aids'> & { nextId: number; buf: [Buffer, Buffer]; spirit: object; boss: object; home: object };
 const NEUTRAL: ReadonlySet<State> = new Set(['idle', 'move', 'guard']);
 /** the final boss cannot take hold of someone in these states */
 const UNHELD: ReadonlySet<State> = new Set(['down', 'getup', 'dead', 'ultcast', 'spcast', 'spdash']);
@@ -35,16 +45,43 @@ export class Fight {
   /** pride, seals and second life of the final boss; only used when `mods.boss` is on */
   readonly boss = new Boss();
   say(e: GameEvent): void { this.events.push(e); }
+  /** what this place does for whoever lives here */
+  readonly home: Home;
+  /** something from the arena hits a fighter. It does no more than it says: no launch, and it cannot be parried */
+  struck(d: Fighter, dmg: number, from: number): void { this.hit(d, this.other(d), dmg, { kb: 3, key: 'strike', heavy: false, noParry: true, from }); }
   /** the running cutscene: whose special it is, and how far along */
-  scene: { side: Side; t: number } | null = null;
+  scene: { side: Side; t: number; /** whose film it is: the fighter's own or their teammate's */ who: FighterId; mate: boolean } | null = null;
+  /** teammates who have been called and are running in */
+  aids: [Aid | null, Aid | null] = [null, null];
   tick = 0;
   winner: Side | null = null;
   private buf: [Buffer, Buffer] = [{ action: null, ttl: 0, next: [] }, { action: null, ttl: 0, next: [] }];
   private nextId = 1;
 
-  constructor(a: FighterId, b: FighterId, readonly mods: Mods = NO_MODS) {
-    this.fighters = [spawn(a, 0), spawn(b, 1)];
+  constructor(a: FighterId, b: FighterId, readonly mods: Mods = NO_MODS, mates: readonly [FighterId | null, FighterId | null] = [null, null]) {
+    this.home = new Home(mods.home ?? null, !!mods.shared);
+    this.fighters = [spawn(a, 0), spawn(b, 1)]; this.fighters.forEach((f, i) => { f.mate = mates[i]; });
     this.events.push({ type: 'round', n: 1 });
+  }
+
+  /** Everything that outlives a round, taken as the round begins. Solo matches are continued from here. */
+  checkpoint(): Checkpoint {
+    return { round: this.round, spirit: [...this.spirit.full], who: this.fighters.map((f) => ({ wins: f.wins, ult: f.ult, energy: f.energy, special: f.special, called: f.called })) as Checkpoint['who'] };
+  }
+  /** Carry on from a checkpoint. Only for a fight that has not started. */
+  restore(c: Checkpoint): void {
+    this.round = c.round; this.fighters.forEach((f, i) => Object.assign(f, c.who[i])); this.spirit.full[0] = c.spirit[0]; this.spirit.full[1] = c.spirit[1];
+    this.events = [{ type: 'round', n: c.round }];
+  }
+
+  /** Everything a later tick depends on. A new field of this class belongs here too; a test compares the two. */
+  save(): Snapshot {
+    const { phase, phaseT, round, time, hitstop, tick, winner, fighters, entities, events, clash, scene, aids, nextId, buf, spirit, boss, home } = this;
+    return copy({ phase, phaseT, round, time, hitstop, tick, winner, fighters, entities, events, clash, scene, aids, nextId, buf, spirit, boss, home });
+  }
+  /** Go back to a saved moment. The fighters stay the same objects, because the picture holds on to them. */
+  load(s: Snapshot): void {
+    const { fighters, spirit, boss, home, ...rest } = copy(s); Object.assign(this, rest); this.fighters.forEach((f, i) => Object.assign(f, fighters[i])); Object.assign(this.spirit, spirit); Object.assign(this.boss, boss); Object.assign(this.home, home);
   }
 
   other(f: Fighter): Fighter { return this.fighters[f.side === 0 ? 1 : 0]; }
@@ -63,13 +100,15 @@ export class Fight {
 
   /** once per match, and only for a fighter who is losing */
   canSpecial(f: Fighter): boolean { return !f.special && f.hp <= SPECIAL_HP; }
+  /** a teammate comes once per match, whatever the health */
+  canCall(f: Fighter): boolean { return f.mate !== null && !f.called; }
 
   step(a: Input, b: Input): void {
     this.tick++;
     const inputs = [a, b];
     for (let i = 0; i < 2; i++) {
       const p = inputs[i], q = this.buf[i];
-      const act: Action | null = p.special ? 'special' : p.ult ? 'ult' : p.law ? p.law : p.strike ? 'strike' : p.jump ? 'jump' : null;
+      const act: Action | null = p.special ? 'special' : p.assist ? 'assist' : p.ult ? 'ult' : p.law ? p.law : p.strike ? 'strike' : p.jump ? 'jump' : null;
       const waits = q.next.at(-1) ?? q.action;
       if (act && waits && this.fighters[i].chain.length && inChain(act) && inChain(waits) && (act !== 'strike' || waits !== 'strike')) { if (q.next.length < 3) q.next.push(act); }
       else if (act) { q.action = act; q.ttl = 0.18; q.next.length = 0; }
@@ -79,7 +118,8 @@ export class Fight {
     for (const q of this.buf) { q.ttl -= DT; if (q.ttl <= 0) q.action = null; if (!q.action && q.next.length) { q.action = q.next.shift()!; q.ttl = 0.25; } }
 
     if (this.phase === 'intro') {
-      if (this.phaseT > 1.9) { this.phase = 'fight'; this.phaseT = 0; this.events.push({ type: 'fight' }); }
+      const talk = this.mods.talk && this.round === 1; if (talk && this.phaseT > 0.4 && this.phaseT < INTRO.talk - 0.5 && this.buf.some((q) => q.action === 'strike')) this.phaseT = INTRO.talk - 0.5;
+      if (this.phaseT > (talk ? INTRO.talk : INTRO.round)) { this.phase = 'fight'; this.phaseT = 0; this.events.push({ type: 'fight' }); }
       this.buf[0].action = this.buf[1].action = null;
       for (const f of this.fighters) f.t += DT;
       return;
@@ -102,9 +142,13 @@ export class Fight {
     if (this.boss.grip) { this.stepGrip(a); return; }
 
     this.time -= DT; this.spirit.tick(this, DT);
-    for (const f of this.fighters) this.stepFighter(f, inputs[f.side]);
+    // whoever moves first in a tick wins the ties, so the two sides take turns
+    const lead = this.tick & 1;
+    this.stepFighter(this.fighters[lead], inputs[lead]); this.stepFighter(this.fighters[1 - lead], inputs[1 - lead]);
     this.separate();
-    this.stepEntities(false);
+    this.stepAids();
+    if (!this.scene) this.stepEntities(false);
+    if (!this.scene && !this.clash) this.home.step(this);
 
     if (this.phase === 'fight' && this.time <= 0) {
       const [p, q] = this.fighters;
@@ -126,6 +170,7 @@ export class Fight {
     if (f.numb > 0) { f.numb -= DT; if (inp.guard) inp = { ...inp, guard: false }; }
     if (f.root > 0) { f.root -= DT; if (inp.move) inp = { ...inp, move: 0 }; }
     if (f.mute > 0) f.mute -= DT;
+    if (f.less > 0) f.less -= DT;
     if (f.link > 0) { f.link -= DT; if (f.link <= 0) f.chain = []; }
     if (f.shield > 0) { f.shield -= DT; f.invuln = Math.max(f.invuln, 0.05); }
     if (f.loopT > 0) { f.loopT -= DT; if (f.loopT <= 0) this.closeLoop(f); }
@@ -178,7 +223,7 @@ export class Fight {
         }
         break;
       case 'strike': {
-        const s = STRIKES[f.combo];
+        const s = STRIKES[f.id][f.combo];
         f.vx *= 0.8;
         if (!f.struck && f.t >= s.hit) {
           const d = (o.x - f.x) * f.face;
@@ -191,7 +236,7 @@ export class Fight {
         break;
       }
       case 'link': {
-        const last = done(f.chain); f.vx *= 0.8;
+        const last = done(f.chain, f.id); f.vx *= 0.8;
         if (!f.struck && f.t >= (last ? LINK.last : LINK.hit)) {
           const d = (o.x - f.x) * f.face; f.struck = true;
           if (d < -0.4 || d > LINK.reach || Math.abs(o.y - f.y) > 1.5) this.linked(f, false);
@@ -231,6 +276,7 @@ export class Fight {
       }
       // he wants to be seen: while the player is on the ground the performance goes on
       case 'flex': if (o.state === 'down' || o.state === 'getup') f.dur += dt; f.vx *= 0.86; if (f.t >= f.dur) this.set(f, 'idle'); break;
+      case 'call': f.vx *= 0.8; if (f.t >= f.dur) this.set(f, 'idle'); break;
       case 'reach': {
         if (f.t < GRIP.windup) { f.vx *= 0.8; f.face = o.x >= f.x ? 1 : -1; break; }
         f.vx = f.face * GRIP.speed; const d = (o.x - f.x) * f.face;
@@ -318,10 +364,13 @@ export class Fight {
   /** the power that the whole pattern was for */
   private finishCombo(f: Fighter, o: Fighter, c: Combo): void {
     const hit = (kb: number, launch: number, extra: { from?: number; stun?: number } = {}) => this.hit(o, f, c.dmg, { kb, key: 'strike', heavy: true, launch, flat: true, ...extra }) === 'hit';
-    const ok = c.id === 'impulse' ? hit(16, 3) : c.id === 'escape' ? hit(1, 10.5) : c.id === 'slow' ? hit(1, 0, { stun: 0.6 }) : c.id === 'induct' ? hit(4, 0, { stun: 0.55 }) : c.id === 'orbit' ? hit(8, 5.5, { from: f.x + f.face * 9 }) : hit(9, 7);
+    const ok = c.id === 'impulse' ? hit(16, 3) : c.id === 'escape' ? hit(1, 10.5) : c.id === 'slow' ? hit(1, 0, { stun: 0.6 }) : c.id === 'induct' ? hit(4, 0, { stun: 0.55 }) : c.id === 'orbit' ? hit(8, 5.5, { from: f.x + f.face * 9 }) : c.id === 'tidal' ? hit(4, 9, { from: f.x + f.face * 9 }) : c.id === 'paradox' || c.id === 'partition' ? hit(4, 0, { stun: 0.55 }) : c.id === 'nested' ? hit(9, 5) : hit(9, 7);
     f.chain = []; f.link = 0; f.landed = false; if (!ok) return;
     if (c.id === 'slow') o.dilate = 2 * this.mods.clocks;
     if (c.id === 'induct') { const e = Math.min(25, o.energy); o.energy -= e; f.energy = Math.min(100, f.energy + e); }
+    if (c.id === 'paradox') { const u = Math.min(OWN_DO.charge, o.ult); o.ult -= u; f.ult = Math.min(100, f.ult + u); }
+    if (c.id === 'partition') o.less = Math.max(o.less, OWN_DO.weaker);
+    if (c.id === 'nested') f.energy = Math.min(100, f.energy + OWN_DO.back);
     this.events.push({ type: 'combo', side: f.side, id: c.id, x: o.x });
   }
 
@@ -343,9 +392,9 @@ export class Fight {
       else {
         if (f.state === 'link') return;
         const chain = f.state === 'strike' && f.combo < 2;
-        if (f.state === 'strike' && (!chain || f.t < STRIKES[f.combo].hit + 0.05)) return;
+        if (f.state === 'strike' && (!chain || f.t < STRIKES[f.id][f.combo].hit + 0.05)) return;
         // the pattern goes on only from a blow that landed; anything else starts a new one
-        const keep = f.landed && f.link > 0 && open(f.chain).some((c) => c.keys[f.chain.length] === 'strike');
+        const keep = f.landed && f.link > 0 && open(f.chain, f.id).some((c) => c.keys[f.chain.length] === 'strike');
         f.combo = chain || keep ? f.combo + 1 : 0;
         f.face = o.x >= f.x ? 1 : -1;
         f.chain = keep ? [...f.chain, 'strike'] : f.combo === 2 ? [] : ['strike']; f.landed = false; f.link = 1;
@@ -367,6 +416,13 @@ export class Fight {
       this.set(f, 'spcast', SPECIAL_WINDUP); f.invuln = SPECIAL_WINDUP;
       this.hitstop = SPECIAL_FREEZE;
       this.events.push({ type: 'specialcast', side: f.side });
+    } else if (act === 'assist') {
+      q.action = null;
+      if (airborne) return;
+      if (!this.canCall(f)) { this.events.push({ type: 'nope', side: f.side, why: f.mate ? 'called' : 'mate' }); return; }
+      f.called = true; f.law = null; f.face = o.x >= f.x ? 1 : -1; f.castId++;
+      this.set(f, 'call', ASSIST.call); this.aids[f.side] = { who: f.mate!, x: f.x - f.face * ASSIST.from, face: f.face, t: 0 };
+      this.events.push({ type: 'assist', side: f.side, who: f.mate! });
     } else if (act === 'ult') {
       q.action = null;
       if (airborne) return;
@@ -385,8 +441,8 @@ export class Fight {
       const threat = this.threat(o);
       const counter = threat !== null && BEATS[act] === threat;
       if (!counter && f.landed && f.link > 0 && !airborne) {
-        const next: Btn[] = [...f.chain, act], last = done(next);
-        if (last || open(next).length) {
+        const next: Btn[] = [...f.chain, act], last = done(next, f.id);
+        if (last || open(next, f.id).length) {
           if (last && f.energy < last.cost) { this.events.push({ type: 'nope', side: f.side, why: 'energy' }); return; }
           if (last) f.energy -= last.cost;
           f.chain = next; f.landed = false; f.struck = false; f.link = 1; f.combo = 0; f.face = o.x >= f.x ? 1 : -1;
@@ -479,6 +535,16 @@ export class Fight {
       case 'patanjali.field': this.add('om', { ...base, x: f.x, y: 1.1, life: OM.gap * (OM.rings - 1) + OM.reach / OM.speed + 0.1 }); break;
       case 'patanjali.frame': shot('nirodha', 14); break;
 
+      // a pair appears where there was nothing: one of the two is seen to fly away, its partner comes back from the far side
+      case 'hawking.force': shot('radiation', 15.5); this.add('radiation', { ...base, x: clamp(o.x + s * 3.4, -WALL - 1.5, WALL + 1.5), y: 1.1, vx: s * -14, life: 1, delay: 0.32, amp: -1 }); break;
+      case 'hawking.field': this.add('horizon', { ...base, x: at(0.6), y: 1.2, life: 1.2, amp: HORIZON.first }); break;
+      case 'hawking.frame': shot('drag', 14.5); break;
+
+      // 1/2 + 1/4 + 1/8 + … : every term is half of the one before, and the sum never passes one
+      case 'ramanujan.force': for (let i = 0, k = 0.5; i < SERIES.terms; i++, k /= 2) this.add('series', { ...base, x: f.x + s * 0.8, y: 1.15, vx: s * SERIES.speed, life: 1.1, delay: i * SERIES.gap, amp: k }); break;
+      case 'ramanujan.field': this.add('taxicab', { ...base, x: at(0.4), y: 1, life: TAXICAB.second + 0.35 }); break;
+      case 'ramanujan.frame': shot('fraction', 14.5); break;
+
       // with twenty hands the boss sends two blades and a whole range of mountains
       case 'ravan.force': if (many) for (let i = 0; i < 2; i++) this.add('crescent', { ...base, x: f.x + s * 0.7, y: 1.1, vx: s * 16, life: 1.1, delay: i * FORM.blades, power: f.power * FORM.blade }); else shot('crescent', 16); break;
       case 'ravan.field': if (many) [-1, 0, 1].forEach((n, i) => this.add('peak', { ...base, x: clamp(o.x + s * n * FORM.step, -WALL, WALL), life: RAVAN.rise + 0.65, delay: i * FORM.peaks, power: f.power * FORM.peak })); else this.add('peak', { ...base, x: at(0.45), life: RAVAN.rise + 0.65 }); break;
@@ -506,6 +572,8 @@ export class Fight {
       case 'bhaskara': this.add('bees', { ...here, ox: f.x, life: 1.75, amp: BEES.length }); break;
       case 'sushruta': this.add('kit', { ...here, life: 1.2 }); break;
       case 'patanjali': this.add('limbs', { ...here, life: 1.6, amp: 8 }); break;
+      case 'hawking': this.add('evaporate', { ...here, life: 1.75, amp: BURSTS.length }); break;
+      case 'ramanujan': this.add('pages', { ...here, ox: f.x, life: 1.6, amp: PAGES.length }); break;
       case 'ravan': this.add('heads', { ...here, ox: f.x, life: 1.7, amp: RAVAN.heads }); break;
     }
     this.set(f, 'recover', 1.0);
@@ -604,7 +672,7 @@ export class Fight {
   }
 
   private damage(d: Fighter, a: Fighter, raw: number, key: LawKey | 'strike', heavy: boolean, dir: number = Math.sign(d.x - a.x), x = d.x, y = d.y + 1.2): boolean {
-    const dmg = raw * this.mods.damage * (a.side === 0 ? this.mods.edge : 1) * this.spirit.power(a, key);
+    const dmg = raw * this.mods.damage * (a.side === 0 ? this.mods.edge : 1) * this.spirit.power(a, key) * (a.less > 0 && !key.endsWith('.ult') && !key.endsWith('.special') ? FRACTION.ratio : 1);
     // the final boss does not fall before he has shown who he is
     const least = this.mods.boss && d.side === 1 && d.id === 'ravan' && d.form === 0 && d.hp >= FORM.floor ? FORM.floor : 0;
     d.hp = Math.max(least, d.hp - dmg); d.recent = Math.min(30, d.recent + dmg);
@@ -992,6 +1060,55 @@ export class Fight {
         case 'nirodha':
           if (this.touch(e, d, inert) && this.frameHit(e, d, a, 0.5)) d.root = 1.8 * (e.power > 1 ? 1.25 : 1);
           break;
+        /* ---- Hawking ---- */
+        case 'radiation':
+          e.x += e.vx * DT;
+          if (!inert && !e.spent && Math.abs(d.x - e.x) < 0.7 && d.y < 1.55) {
+            const r = this.hit(d, a, (MOVES.hawking.force.dmg / 2) * e.power, { kb: 2.6, key: 'hawking.force', heavy: false, from: e.x - e.vx, flat: true });
+            if (r !== 'miss') { e.spent = true; e.life = e.t + 0.04; }
+          }
+          break;
+        case 'horizon': {
+          // the area theorem: whatever happens, this circle only ever grows
+          const r = d.x - e.x, ar = Math.abs(r); if (e.t > HORIZON.warn) e.amp = Math.min(HORIZON.max, e.amp + HORIZON.grow * DT);
+          if (!inert && !e.spent && e.t > HORIZON.warn && ar < e.amp && d.state !== 'down' && d.state !== 'getup' && d.invuln <= 0) d.x = HORIZON.pull * DT > ar ? e.x : d.x - Math.sign(r) * HORIZON.pull * DT;
+          if (e.t >= HORIZON.strike && !e.spent) {
+            e.spent = true; e.law = null; this.events.push({ type: 'impact', kind: 'horizon', x: e.x, owner: e.owner });
+            if (!inert && ar < HORIZON.reach && d.y < 2.2) this.hit(d, a, MOVES.hawking.field.dmg * e.power, { kb: 5, key: 'hawking.field', heavy: true, launch: 6, from: a.x });
+          }
+          break;
+        }
+        case 'drag': // a spinning mass takes space round with it: he is carried to the far side, and the rival is dragged after him
+          if (this.touch(e, d, inert) && this.frameHit(e, d, a, 0.62)) { this.behind(a, d); d.drift = Math.sign(a.x - d.x) * 1.5; d.driftT = 0.4; }
+          break;
+        case 'evaporate': // the smaller the hole, the hotter: bursts that come ever faster and ever harder
+          if (!inert && e.hits < BURSTS.length && e.t > BURSTS[e.hits][0]) { const n = BURSTS[e.hits++][1]; if (Math.abs(d.x - e.x) < 4.4) this.ultHit(e, d, a, n / 15, e.hits === BURSTS.length ? 12 : 1.5); }
+          break;
+
+        /* ---- Ramanujan ---- */
+        case 'series':
+          e.x += e.vx * DT;
+          if (!inert && !e.spent && Math.abs(d.x - e.x) < 0.7 && d.y < 1.55) {
+            const r = this.hit(d, a, MOVES.ramanujan.force.dmg * e.amp * e.power, { kb: 5 * e.amp, key: 'ramanujan.force', heavy: e.amp === 0.5, flat: true });
+            if (r !== 'miss') { e.spent = true; e.life = e.t + 0.04; }
+          }
+          break;
+        case 'taxicab': {
+          // 1³ + 12³ and 9³ + 10³: two ways, the same number, and only one of them can hit
+          const r = Math.abs(d.x - e.x), way = e.hits;
+          if (way < 2 && e.t >= (way ? TAXICAB.second : TAXICAB.first)) {
+            e.hits++; if (e.hits === 2) e.law = null; this.events.push({ type: 'impact', kind: 'taxicab', x: e.x, owner: e.owner });
+            if (!inert && !e.spent && (way ? r >= TAXICAB.inner && r < TAXICAB.outer : r < TAXICAB.inner) && d.y < 2) { if (this.hit(d, a, MOVES.ramanujan.field.dmg * e.power, { kb: 5, key: 'ramanujan.field', heavy: true, launch: 6, from: e.x === d.x ? a.x : e.x }) !== 'miss') e.spent = true; }
+          }
+          break;
+        }
+        case 'fraction':
+          if (this.touch(e, d, inert) && this.frameHit(e, d, a, 0.5)) d.less = FRACTION.time * (e.power > 1 ? 1.25 : 1);
+          break;
+        case 'pages': // a half, a quarter, an eighth …
+          if (!inert && e.hits < PAGES.length && e.t > 0.45 + e.hits * 0.2) { const k = PAGES[e.hits++]; if (Math.abs(d.x - e.x) < 4.4) this.ultHit(e, d, a, k, e.hits === PAGES.length ? 12 : 1.5); }
+          break;
+
         /* ---- Ravan ---- */
         case 'crescent':
           // P = F / A: the same push on an ever thinner edge
@@ -1065,18 +1182,41 @@ export class Fight {
     if (o.state === 'spdash') { this.startClash('ult'); return; }
     f.vx = 0; this.set(f, 'recover', 0.6);
     if (o.state === 'guard') { this.hit(o, f, o.guardT < PARRY_WINDOW ? 12 : 44, { kb: 9, key, heavy: true }); return; }
-    // the fight stands still while the cutscene plays
-    this.entities = []; this.scene = { side: f.side, t: 0 };
+    this.film(f, o, f.id, false);
+  }
+
+  /** the fight stands still while the cutscene plays */
+  private film(f: Fighter, o: Fighter, who: FighterId, mate: boolean): void {
+    this.entities = []; this.clash = null; const pre = PRELUDE[who] ?? 0; this.scene = { side: f.side, t: -pre, who, mate };
+    // whoever was still on the way in may be called again
+    for (const i of [0, 1] as const) if (this.aids[i]) { this.aids[i] = null; if (!mate || i !== f.side) this.fighters[i].called = false; }
     const mid = clamp((f.x + o.x) / 2, -WALL + 2.2, WALL - 2.2), s = f.face;
     f.x = mid - s * 2.2; o.x = mid + s * 2.2; o.face = s === 1 ? -1 : 1;
-    for (const q of this.fighters) { q.law = null; q.vx = q.vy = q.y = 0; q.tip = q.driftT = q.dilate = q.flip = q.numb = q.mute = q.root = q.loopT = q.shield = 0; }
-    this.set(f, 'scene'); this.set(o, 'caught');
+    for (const q of this.fighters) { q.law = null; q.vx = q.vy = q.y = 0; q.tip = q.driftT = q.dilate = q.flip = q.numb = q.mute = q.less = q.root = q.loopT = q.shield = 0; }
+    this.set(f, 'scene'); this.set(o, 'caught'); f.t = o.t = -pre;
     this.buf[0].action = this.buf[1].action = null;
-    this.events.push({ type: 'scene', side: f.side });
+    this.events.push(mate ? { type: 'scene', side: f.side, who } : { type: 'scene', side: f.side });
+  }
+
+  /* ------------------------------------------------------------ the teammate */
+
+  private stepAids(): void {
+    for (const f of this.fighters) {
+      const a = this.aids[f.side]; if (!a || this.scene || this.boss.grip || this.boss.wake) continue; // they wait while the final boss has the floor
+      const o = this.other(f); a.t += DT;
+      // they set off while the call is still ringing out
+      if (a.t < ASSIST.call * 0.6) continue;
+      a.x += a.face * ASSIST.speed * DT; const d = (o.x - a.x) * a.face;
+      if (this.phase === 'fight' && o.invuln <= 0 && d > -0.4 && d < 1 && o.y < 1.5 && o.state !== 'spdash' && o.state !== 'ultcast') {
+        this.aids[f.side] = null; const key: LawKey = `${a.who}.special`;
+        if (o.state === 'guard') this.hit(o, f, ASSIST.guarded, { kb: 7, key, heavy: true, noParry: true, from: a.x });
+        else { f.face = a.face; this.film(f, o, a.who, true); }
+      } else if (d < -1.4 || a.t > ASSIST.run + ASSIST.call) this.aids[f.side] = null;
+    }
   }
 
   private stepScene(): void {
-    const s = this.scene!; s.t += DT;
+    const s = this.scene!, before = s.t < 0; s.t += DT; if (before && s.t >= 0) this.events.push({ type: 'sceneGo', side: s.side, who: s.who });
     for (const f of this.fighters) f.t += DT;
     this.buf[0].action = this.buf[1].action = null;
     if (s.t < SCENE_TIME) return;
@@ -1084,7 +1224,7 @@ export class Fight {
     const a = this.fighters[s.side], d = this.other(a);
     this.set(a, 'recover', 0.7); this.set(d, 'idle'); d.invuln = 0;
     this.events.push({ type: 'sceneEnd', side: s.side });
-    this.hit(d, a, SPECIAL_DMG, { kb: 12, key: `${a.id}.special`, heavy: true, launch: 7.5, unblockable: true, flat: true });
+    this.hit(d, a, s.mate ? ASSIST.dmg : SPECIAL_DMG, { kb: 12, key: `${s.who}.special`, heavy: true, launch: 7.5, unblockable: true, flat: true });
   }
 
   /* ------------------------------------------------------------ clash */
@@ -1103,7 +1243,7 @@ export class Fight {
     const c = this.clash!;
     c.t += DT;
     for (const f of this.fighters) f.t += DT;
-    const press = (p: Input) => (p.mash || p.strike || p.law || p.jump || p.ult || p.special ? 1 : 0);
+    const press = (p: Input) => (p.mash || p.strike || p.law || p.jump || p.ult || p.special || p.assist ? 1 : 0);
     if (c.t > 0.35) c.bal += (press(inputs[0]) - press(inputs[1])) * 0.095;
     this.buf[0].action = this.buf[1].action = null;
     if (Math.abs(c.bal) < 1 && c.t < 3) return;
@@ -1121,7 +1261,7 @@ export class Fight {
   private endRound(loser: Side, time: boolean): void {
     if (this.phase !== 'fight') return;
     const l = this.fighters[loser], w = this.other(l);
-    this.phase = 'ko'; this.phaseT = 0; this.clash = null; this.scene = null; this.boss.grip = this.boss.wake = null;
+    this.phase = 'ko'; this.phaseT = 0; this.clash = null; this.scene = null; this.aids = [null, null]; this.boss.grip = this.boss.wake = null;
     w.wins++;
     this.set(l, 'dead'); this.set(w, 'win');
     w.law = null; l.law = null; w.dilate = l.dilate = 0;
@@ -1132,8 +1272,8 @@ export class Fight {
   private nextRound(): void {
     const w = this.fighters.find((f) => f.wins >= 2);
     if (w) { this.phase = 'over'; this.phaseT = 0; this.winner = w.side; this.events.push({ type: 'over', winner: w.side }); return; }
-    this.round++; this.boss.round(); this.phase = 'intro'; this.phaseT = 0; this.time = ROUND_TIME; this.entities = []; this.hitstop = 0;
-    this.fighters = this.fighters.map((f) => ({ ...spawn(f.id, f.side), wins: f.wins, ult: f.ult, special: f.special, energy: Math.max(40, f.energy * 0.5), castId: f.castId })) as [Fighter, Fighter];
+    this.round++; this.boss.round(); this.home.round(); this.phase = 'intro'; this.phaseT = 0; this.time = ROUND_TIME; this.entities = []; this.hitstop = 0;
+    this.fighters = this.fighters.map((f) => ({ ...spawn(f.id, f.side), wins: f.wins, ult: f.ult, special: f.special, mate: f.mate, called: f.called, energy: Math.max(40, f.energy * 0.5), castId: f.castId })) as [Fighter, Fighter];
     this.buf = [{ action: null, ttl: 0, next: [] }, { action: null, ttl: 0, next: [] }];
     this.events.push({ type: 'round', n: this.round });
   }
@@ -1144,6 +1284,6 @@ function spawn(id: FighterId, side: Side): Fighter {
     id, side, x: side ? 2.2 : -2.2, y: 0, vx: 0, vy: 0, face: side ? -1 : 1, hp: 100, energy: 45, ult: 0, state: 'idle', t: 0, dur: 0,
     law: null, power: 1, countered: false, combo: 0, struck: false, guardT: 9, dilate: 0, invuln: 0, juggled: 0, castId: 0, wins: 0, walled: false, startX: 0,
     tip: 0, drift: 0, driftT: 0, stored: 0, recent: 0, used: [],
-    special: false, still: 0, flip: 0, numb: 0, root: 0, loopT: 0, loopX: 0, shield: 0, mute: 0, emote: 0, form: 0, chain: [], landed: false, link: 0,
+    special: false, still: 0, flip: 0, numb: 0, root: 0, loopT: 0, loopX: 0, shield: 0, mute: 0, less: 0, mate: null, called: false, emote: 0, form: 0, chain: [], landed: false, link: 0,
   };
 }

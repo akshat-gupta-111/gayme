@@ -8,8 +8,8 @@
  */
 import { networkInterfaces } from 'node:os';
 import { WebSocketServer } from 'ws';
-import { memory, respond } from '../api/server/meet.mjs';
-import { giveReport, takePulse } from '../api/server/stats.mjs';
+import { memory, respond } from '../server/meet.mjs';
+import { giveReport, takePulse } from '../server/stats.mjs';
 
 const PATH = '/lan', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MAX_ROOMS = 50;
 
@@ -71,13 +71,13 @@ const services = (store = memory()) => async (req, res, next) => {
   if (!['/api/meet', '/api/pulse', '/api/stats'].includes(path) || req.method !== 'POST') return next();
   const chunks = []; for await (const c of req) chunks.push(c);
   const { origin = '', host = '', authorization = '', 'user-agent': agent = '' } = req.headers, ask = new Request('http://local/', { method: 'POST', headers: { origin, host, authorization, 'user-agent': agent }, body: Buffer.concat(chunks) });
-  const out = await (path === '/api/meet' ? respond(ask, req.socket.remoteAddress, store) : path === '/api/pulse' ? takePulse(ask, store) : giveReport(ask, store, process.env));
+  const out = await (path === '/api/meet' ? respond(ask, req.socket.remoteAddress, store, process.env) : path === '/api/pulse' ? takePulse(ask, store) : giveReport(ask, store, process.env));
   res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(await out.text());
 };
 const LOCAL = [undefined, false, 'localhost', '127.0.0.1', '::1'];
 /** Vite plugin */
 export const lan = () => ({
-  name: 'gle-lan',
+  name: 'gayme-lan',
   configureServer(s) { s.middlewares.use(services()); if (s.httpServer) relay(s.httpServer, { reachable: !LOCAL.includes(s.config.server.host) }); },
   configurePreviewServer(s) { s.middlewares.use(services()); relay(s.httpServer, { reachable: !LOCAL.includes(s.config.preview.host) }); },
 });

@@ -5,6 +5,6 @@ dist
 .playwright-mcp
 .env
 .env.*
-local.settings.json
 launch
 *.o
+.vercel

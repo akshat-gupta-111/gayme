@@ -7,7 +7,7 @@ import { rankOf, type Save } from './save';
  * Never in the way: it starts after the menu is up, keeps matches in memory and sends them later,
  * and gives up silently when anything fails.
  */
-const KEY = 'gle/stats', BEAT = 90_000, NEW_VISIT = 30 * 60_000;
+const KEY = 'gayme/stats', BEAT = 90_000, NEW_VISIT = 30 * 60_000;
 export type Mode = 'solo' | 'duel' | 'daily' | 'trial' | 'two';
 interface Me { id: string; first: string; visits: number; days: number; day: string; at: number; two: number; from: string; off: boolean }
 type Entry = ['p', Mode, FighterId, FighterId] | ['e', Mode, FighterId, FighterId, 0 | 1];

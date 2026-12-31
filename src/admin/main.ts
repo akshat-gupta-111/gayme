@@ -10,7 +10,7 @@ import { tally, type Day } from './tally';
 /** The owner's statistics page. Text from the outside (sources, countries) only ever enters the page as text. */
 interface Player { id: string; first: string; last: number; visits: number; days: number; solo: number; wins: number; two: number; rank: number; won: number; side: FighterId; country: string; device: string; from: string; live: boolean }
 interface All { live: number; allowance: number; days: Day[]; players: Record<'total' | 'week' | 'month' | 'played' | 'three' | 'won' | 'back', number>; recent: Player[] }
-const root = document.querySelector<HTMLElement>('#admin')!, KEY = 'gle/admin';
+const root = document.querySelector<HTMLElement>('#admin')!, KEY = 'gayme/admin';
 type Kid = Node | string | null;
 function h(tag: string, props: Record<string, unknown> = {}, ...kids: Kid[]): HTMLElement {
   const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener); else if (k === 'style') e.style.cssText = String(v); else if (v !== undefined) e.setAttribute(k, String(v));
@@ -27,13 +27,13 @@ class Refused extends Error {}
 async function ask<T>(what: string): Promise<T> {
   const r = await fetch('/api/stats', { method: 'POST', headers: { authorization: `Bearer ${pass}` }, body: JSON.stringify({ do: what }) });
   if (r.status === 401) throw new Refused('That password isn’t right.');
-  if (r.status === 503) throw new Refused(((await r.json()) as { error?: string }).error === 'no key' ? 'No password is set up yet. Add ADMIN_KEY (16 characters or more) to the Azure Static Web App’s environment variables.' : 'No database is connected to this site.');
+  if (r.status === 503) throw new Refused(((await r.json()) as { error?: string }).error === 'no key' ? 'No password is set up yet. Add ADMIN_KEY (16 characters or more) to the Vercel project, then deploy again.' : 'No database is connected to this site.');
   if (!r.ok) throw new Error('The statistics didn’t load. Try again in a moment.'); return (await r.json()) as T;
 }
 
 function gate(why = ''): void {
   clearInterval(timer); const box = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', required: '' }) as HTMLInputElement, say = h('p', { role: 'alert' }, why), go = h('button', { type: 'submit' }, 'Open') as HTMLButtonElement;
-  root.replaceChildren(h('form', { class: 'gate', onsubmit: async (e: Event) => { e.preventDefault(); pass = box.value; go.disabled = true; say.textContent = ''; try { await refresh(); try { sessionStorage.setItem(KEY, pass); } catch { /* fine */ } } catch (x) { say.textContent = (x as Error).message; go.disabled = false; box.select(); } } }, h('h1', {}, 'Proof by Combat statistics'), h('label', { for: 'pw' }, 'Password'), box, go, say)); box.focus();
+  root.replaceChildren(h('form', { class: 'gate', onsubmit: async (e: Event) => { e.preventDefault(); pass = box.value; go.disabled = true; say.textContent = ''; try { await refresh(); try { sessionStorage.setItem(KEY, pass); } catch { /* fine */ } } catch (x) { say.textContent = (x as Error).message; go.disabled = false; box.select(); } } }, h('h1', {}, 'Gayme statistics'), h('label', { for: 'pw' }, 'Password'), box, go, say)); box.focus();
 }
 async function refresh(): Promise<void> { root.setAttribute('aria-busy', 'true'); try { data = await ask<All>('all'); draw(); clearInterval(timer); timer = window.setInterval(() => void tick(), 30_000); } finally { root.removeAttribute('aria-busy'); } }
 /** every half minute while the page is visible: only who is here, and today */
@@ -65,7 +65,7 @@ function draw(): void {
   const d = data!, t = tally(d.days.slice(-range)), p = d.players, now = tally(d.days.slice(-1)).days[0], used = d.days[d.days.length - 1].f.used ?? 0, scroll = scrollY, open = root.querySelector('details')?.open;
   const picks = ROSTER.map((id) => [id, t.picks[id]] as const).sort((a, b) => b[1] - a[1]), chosen = picks.reduce((s, r) => s + r[1], 0);
   root.replaceChildren(
-    h('header', {}, h('h1', {}, 'Proof by Combat statistics'), h('button', { class: 'plain', onclick: () => void refresh().catch((e: Error) => (e instanceof Refused ? gate(e.message) : alert(e.message))) }, 'Refresh'), h('button', { class: 'plain', onclick: () => { try { sessionStorage.removeItem(KEY); } catch { /* fine */ } pass = ''; data = null; gate(); } }, 'Lock')),
+    h('header', {}, h('h1', {}, 'Gayme statistics'), h('button', { class: 'plain', onclick: () => void refresh().catch((e: Error) => (e instanceof Refused ? gate(e.message) : alert(e.message))) }, 'Refresh'), h('button', { class: 'plain', onclick: () => { try { sessionStorage.removeItem(KEY); } catch { /* fine */ } pass = ''; data = null; gate(); } }, 'Lock')),
     h('div', { class: 'lead' }, fig(num(d.live), 'on the site now', 'hero'), fig(num(p.total), 'players so far'), fig(num(p.month), 'active in 30 days'), fig(num(p.week), 'active in 7 days'), fig(num(now.visitors), 'visitors today'), fig(num(now.matches), 'matches today')),
     h('div', { class: 'range', role: 'group', 'aria-label': 'Period' }, ...([[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']] as const).map(([n, label]) => h('button', { class: 'plain', 'aria-pressed': range === n, onclick: () => { range = n; draw(); root.querySelector<HTMLElement>('.range [aria-pressed=true]')?.focus(); } }, label))),
     h('div', { class: 'lead', style: 'padding-bottom:4px' }, fig(num(t.fresh), 'new players'), fig(num(t.visits), 'visits'), fig(num(t.matches), 'matches finished'), fig(share(t.matches, t.started), 'of started matches finished'), fig(t.visits ? (t.minutes / t.visits).toFixed(1) : '–', 'minutes per visit')),

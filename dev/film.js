@@ -120,7 +120,7 @@ add(7.1, () => { enter('gupta', 'einstein', 'einstein', 'sunset'); aura(2); acto
 // 9. blackout
 add(4.8, () => { snd('ko', 0.02); snd('win', 0.9); snd('field', 3); actor = null; stage.arena.hidden = true; world.visible = true; globe.visible = false; stage.views.forEach((v) => { const up = v.update.bind(v); v.update = (...a) => { up(...a); v.model.root.visible = false; }; }); }, (t) => { iris.visible = t > 2.4; iris.scale.setScalar(13); iris.material.uniforms.t.value = 1 + t * 0.4; look([0, -119.6, 13], [0, -120, 0], TALL ? 60 : 40); }, (t) => {
   veil(1 - seg(t, 2.6, 3.4) * 0.45 + seg(t, 4.4, 4.8)); const k = Math.min(1, Math.max(0, (t - 0.55) / 0.14)), y = H * (TALL ? 0.4 : 0.42), size = (TALL ? 92 : 116) * U; if (k) { shout('Proof by', W / 2, y, size, PAPER, 1.8 - 0.8 * k); shout('Combat', W / 2, y + size * 1.02, size, GOLD, 1.8 - 0.8 * k); }
-  const m = seg(t, 1.5, 1.8); if (m) { c.save(); c.globalAlpha = m; c.textAlign = 'center'; c.fillStyle = PAPER; c.font = `700 ${34 * U}px "Barlow Semi Condensed"`; c.fillText('More characters coming soon!', W / 2, y + size * 1.95); c.fillStyle = '#9fe0ff'; c.font = `600 ${25 * U}px "Barlow Semi Condensed"`; c.fillText('Play free at qed.akshatcodes.me', W / 2, y + size * 2.45); c.restore(); }
+  const m = seg(t, 1.5, 1.8); if (m) { c.save(); c.globalAlpha = m; c.textAlign = 'center'; c.fillStyle = PAPER; c.font = `700 ${34 * U}px "Barlow Semi Condensed"`; c.fillText('More characters coming soon!', W / 2, y + size * 1.95); c.fillStyle = '#9fe0ff'; c.font = `600 ${25 * U}px "Barlow Semi Condensed"`; c.fillText('Play free at gayme.akshatcodes.me', W / 2, y + size * 2.45); c.restore(); }
 });
 export const total = S.reduce((n, s) => n + s.dur, 0);
 

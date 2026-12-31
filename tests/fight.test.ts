@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Fight } from '../src/sim/fight';
 import { answerTo, BEATS, ROSTER, type FighterId, type GameEvent, type Input, type Law } from '../src/sim/types';
-import { BEES, SPECIAL_DMG, VERBOX } from '../src/sim/tuning';
+import { ASSIST, BEES, BURSTS, FRACTION, HORIZON, PAGES, SPECIAL_DMG, TAXICAB, VERBOX } from '../src/sim/tuning';
 import { match } from './match';
 
 const N: Input = { move: 0, guard: false };
@@ -77,7 +77,7 @@ describe('ultimates', () => {
   for (const id of ROSTER) it(`${id} ultimate always does the same total damage`, () => {
     const f = ready(id, 'newton'); f.fighters[0].ult = 100; f.fighters[1].used = ['force', 'field', 'frame']; f.step({ ...N, ult: true }, N);
     const hits = run(f, 420).flatMap((e) => (e.type === 'hit' && e.key === `${id}.ult` ? [e.dmg] : []));
-    expect(hits).toHaveLength(id === 'curie' ? 2 : id === 'noether' ? 3 : id === 'bhaskara' ? 4 : id === 'patanjali' ? 8 : id === 'ravan' ? 10 : id === 'gupta' ? 4 : 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
+    expect(hits).toHaveLength(id === 'curie' ? 2 : id === 'noether' ? 3 : id === 'bhaskara' ? 4 : id === 'patanjali' ? 8 : id === 'hawking' || id === 'ramanujan' ? 5 : id === 'ravan' ? 10 : id === 'gupta' ? 4 : 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
   });
 });
 
@@ -114,7 +114,7 @@ describe('special moves', () => {
   const S: Input = { ...N, special: true };
   const low = (id: FighterId, foe: FighterId = 'newton') => { const f = ready(id, foe); f.fighters[0].hp = 40; return f; };
   for (const id of ROSTER) it(`${id} special plays its cutscene and always does the same damage`, () => {
-    const f = low(id, id === 'newton' ? 'einstein' : 'newton'); f.step(S, N); const ev = run(f, 400);
+    const f = low(id, id === 'newton' ? 'einstein' : 'newton'); f.step(S, N); const ev = run(f, 600);
     expect(ev.filter((e) => e.type === 'scene')).toEqual([{ type: 'scene', side: 0 }]);
     expect(ev.flatMap((e) => (e.type === 'hit' && e.key !== 'strike' ? [[e.key, e.dmg]] : []))).toEqual([[`${id}.special`, SPECIAL_DMG]]);
   });
@@ -129,6 +129,28 @@ describe('special moves', () => {
     const f = low('newton'); f.step(S, N); while (!f.scene) f.step(N, N); const t = f.time, x = f.fighters[1].x; run(f, 200, { ...N, move: 1, strike: true }, { ...N, move: 1, law: 'force' });
     expect(f.scene).not.toBeNull(); expect(f.time).toBe(t); expect(f.fighters[1].x).toBe(x);
   });
+});
+
+describe('the teammate', () => {
+  const C: Input = { ...N, assist: true };
+  const pair = (mate: FighterId | null = 'tesla', foe: FighterId | null = null) => { const f = new Fight('newton', 'einstein', undefined, [mate, foe]); while (f.phase !== 'fight') f.step(N, N); f.drain(); return f; };
+  for (const id of ROSTER.filter((q) => q !== 'newton')) it(`${id} comes when called, plays their own film and deals the same as anybody`, () => {
+    const f = pair(id); f.step(C, N); const ev = run(f, 600);
+    expect(ev.filter((e) => e.type === 'scene')).toEqual([{ type: 'scene', side: 0, who: id }]);
+    expect(ev.flatMap((e) => (e.type === 'hit' ? [[e.key, e.dmg]] : []))).toEqual([[`${id}.special`, ASSIST.dmg]]);
+  });
+  it('comes once per match, at any health, and leaves the own special alone', () => {
+    const f = pair(); f.step(C, N); run(f, 400); expect(f.fighters[0].special).toBe(false); f.step(C, N); expect(f.drain()).toContainEqual({ type: 'nope', side: 0, why: 'called' });
+    f.fighters[1].hp = 1; f.fighters[0].x = f.fighters[1].x - 1; while (f.fighters[1].state !== 'idle') f.step(N, N); f.fighters[0].x = f.fighters[1].x - 1; f.step({ ...N, strike: true }, N); run(f, 60);
+    while (f.phase !== 'fight') f.step(N, N); expect(f.round).toBe(2); expect(f.fighters[0].mate).toBe('tesla'); f.drain(); f.step(C, N); expect(f.drain()).toContainEqual({ type: 'nope', side: 0, why: 'called' });
+  });
+  it('nobody comes when nobody was chosen', () => { const f = pair(null); f.step(C, N); expect(f.drain()).toContainEqual({ type: 'nope', side: 0, why: 'mate' }); expect(f.aids).toEqual([null, null]); });
+  it('is stopped by a guard and missed by a jump, and does not come back', () => {
+    const f = pair(); f.step(C, N); const ev = run(f, 120, N, { ...N, guard: true }); expect(ev.some((e) => e.type === 'block')).toBe(true); expect(ev.some((e) => e.type === 'scene')).toBe(false); expect(f.fighters[1].hp).toBeGreaterThan(95);
+    const g = pair(); g.step(C, N); run(g, 14); g.step(N, { ...N, jump: true }); expect(run(g, 200).some((e) => e.type === 'scene')).toBe(false); expect(g.canCall(g.fighters[0])).toBe(false);
+  });
+  it('is remembered by a checkpoint', () => { const f = pair(); f.step(C, N); run(f, 400); const g = new Fight('newton', 'einstein', undefined, ['tesla', null]); g.restore(f.checkpoint()); expect(g.canCall(g.fighters[0])).toBe(false); });
+  it('may be called again if somebody else had their film first', () => { const f = pair('tesla', 'curie'); f.step(C, C); run(f, 60); expect(f.scene).not.toBeNull(); expect(f.fighters.filter((p) => p.called)).toHaveLength(1); });
 });
 
 describe('the physics each scientist teaches', () => {
@@ -185,21 +207,42 @@ describe('the physics each scientist teaches', () => {
   });
   it('Om sounds three times', () => expect(at('patanjali', 4, 'field').ev.filter((e) => e.type === 'hit')).toHaveLength(3));
   it('nirodha stills the feet', () => { const f = ready('patanjali', 'newton'); f.step({ ...N, law: 'frame' }, N); while (f.fighters[1].root <= 0) f.step(N, N); while (f.fighters[1].state !== 'idle') f.step(N, N); const x = f.fighters[1].x; run(f, 20, N, { ...N, move: 1 }); expect(f.fighters[1].x).toBeCloseTo(x, 1); });
+  it('radiation comes from both sides of the horizon', () => { const hits = at('hawking', 4, 'force').ev.flatMap((e) => (e.type === 'hit' ? [e.dir] : [])); expect(hits).toEqual([1, -1]); });
+  it('a horizon grows and never shrinks', () => { const f = ready('hawking', 'newton'); f.step({ ...N, law: 'field' }, N); const r: number[] = []; for (let i = 0; i < 160; i++) { const h = f.entities.find((e) => e.kind === 'horizon'); if (h) r.push(h.amp); f.step(N, N); } expect(r.every((v, i) => !i || v >= r[i - 1])).toBe(true); expect(r.at(-1)).toBeCloseTo(HORIZON.max, 1); });
+  it('frame dragging leaves him on the far side', () => { const { f } = at('hawking', 5, 'frame', 75); expect(f.fighters[0].x).toBeGreaterThan(f.fighters[1].x); });
+  it('a black hole shines ever faster and ever brighter until it is gone', () => { for (let i = 2; i < BURSTS.length; i++) { expect(BURSTS[i][0] - BURSTS[i - 1][0]).toBeLessThan(BURSTS[i - 1][0] - BURSTS[i - 2][0]); expect(BURSTS[i][1]).toBeGreaterThan(BURSTS[i - 1][1]); } expect(BURSTS.reduce((a, b) => a + b[1], 0)).toBe(15); });
+  it('every term of the series is half of the one before, and the sum stays below its limit', () => { const h = at('ramanujan', 4, 'force').ev.flatMap((e) => (e.type === 'hit' ? [e.dmg] : [])); expect(h).toHaveLength(4); for (let i = 1; i < 4; i++) expect(h[i]).toBeCloseTo(h[i - 1] / 2, 5); expect(h.reduce((a, b) => a + b, 0)).toBeLessThan(18.01); });
+  it('1729 can be reached in two ways, and both come to the same', () => {
+    const drop = (off: number) => { const f = ready('ramanujan', 'newton'); f.step({ ...N, law: 'field' }, N); let moved = false; const ev: GameEvent[] = []; for (let i = 0; i < 200; i++) { const s = f.entities.find((e) => e.kind === 'taxicab'); if (s && !moved) { moved = true; f.fighters[1].x = s.x + off; } f.step(N, N); ev.push(...f.drain()); } return dmg(ev); };
+    expect(1 ** 3 + 12 ** 3).toBe(1729); expect(9 ** 3 + 10 ** 3).toBe(1729); expect(drop(0)).toBeGreaterThan(5); expect(drop(1.8)).toBeCloseTo(drop(0), 5); expect(drop(TAXICAB.outer + 0.3)).toBe(0);
+  });
+  it('the continued fraction leaves only the golden ratio of a blow', () => {
+    let r = 1; for (let i = 0; i < 20; i++) r = 1 / (1 + r); expect(FRACTION.ratio).toBeCloseTo(r, 3);
+    const f = ready('ramanujan', 'newton'); f.step({ ...N, law: 'frame' }, N); while (f.fighters[1].less <= 0) f.step(N, N); while (f.fighters[1].state !== 'idle') f.step(N, N); f.fighters[0].x = f.fighters[1].x - 1; f.drain(); f.step(N, { ...N, strike: true }); expect(run(f, 20).flatMap((e) => (e.type === 'hit' ? [e.dmg] : []))[0]).toBeCloseTo(4 * FRACTION.ratio, 5);
+  });
+  it('the pages of the notebook add up to one', () => expect(PAGES.reduce<number>((a, b) => a + b, 0)).toBe(1));
   it('rotational symmetry swaps the two places', () => { const { f } = at('noether', 5, 'frame'); expect(f.fighters[0].x).toBeGreaterThan(0); expect(f.fighters[1].x).toBeLessThan(0); });
 });
 
 describe('bots', () => {
+  it('gives neither side of the arena an advantage', () => {
+    let left = 0; const n = 240;
+    for (let i = 0; i < n; i++) { const id = ROSTER[i % ROSTER.length]; if (match(id, id, 6, 6, 5000 + i * 31).winner === 0) left++; }
+    expect(left / n).toBeGreaterThan(0.4); expect(left / n).toBeLessThan(0.6);
+  }, 90000);
   it('always finish matches, use every law, and scale with level', () => {
     let hi = 0, newton = 0, secs = 0; const used = new Set<string>(); const n = 60; let counters = 0, clashes = 0;
     for (let i = 0; i < n; i++) {
       const m = match(i % 2 ? 'newton' : 'einstein', i % 2 ? 'einstein' : 'newton', 8, 1, 100 + i);
       expect(m.winner).not.toBeNull(); if (m.winner === 0) hi++;
       const e = match('newton', 'einstein', 5, 5, 900 + i); if (e.winner === 0) newton++; secs += e.secs;
+      // twice as many, from both sides: 60 matches alone can be off by a sixth
+      if (match('einstein', 'newton', 5, 5, 900 + i).winner === 1) newton++;
       for (const x of e.ev) { if (x.type === 'hit') used.add(x.key); if (x.type === 'counter') counters++; if (x.type === 'clash') clashes++; }
     }
-    console.log({ highBeatsLow: hi / n, newtonWinrate: newton / n, avgSecs: secs / n, countersPerMatch: counters / n, clashesPerMatch: clashes / n, used: [...used].sort().join() });
+    console.log({ highBeatsLow: hi / n, newtonWinrate: newton / (2 * n), avgSecs: secs / n, countersPerMatch: counters / n, clashesPerMatch: clashes / n, used: [...used].sort().join() });
     expect(hi / n).toBeGreaterThan(0.85);
-    expect(newton / n).toBeGreaterThan(0.3); expect(newton / n).toBeLessThan(0.7);
+    expect(newton / (2 * n)).toBeGreaterThan(0.3); expect(newton / (2 * n)).toBeLessThan(0.7);
     expect(used.size).toBeGreaterThanOrEqual(9);
-  }, 30000);
+  }, 90000);
 });

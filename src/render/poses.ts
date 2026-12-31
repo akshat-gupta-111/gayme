@@ -6,44 +6,50 @@ import { flexPose } from '../boss/emotes';
 
 type Rot = [number, number, number];
 /** Joint angles in degrees relative to the rest pose, authored facing screen-right. */
-export type Pose = Partial<Record<BoneName, Rot>> & { y?: number; pitch?: number; fwd?: number };
+export type Pose = Partial<Record<BoneName, Rot>> & { y?: number; pitch?: number; fwd?: number; /** the whole figure, chair and all, tips back or turns, in degrees */ tilt?: number; turn?: number };
 export interface Target { pose: Pose; /** approach rate per second */ rate: number }
 
 // signs: arm/thigh forward = -x, elbow bend = -x, knee bend = +x, lean forward = +x, armL out = +z, armR out = -z
 const LEGS: Pose = { thighL: [-34, 0, 6], shinL: [38, 0, 0], footL: [-6, 0, 0], thighR: [16, 0, -8], shinR: [30, 0, 0], footR: [-14, 0, 0], y: -0.075 };
 const p = (o: Pose, base: Pose = LEGS): Pose => ({ ...base, ...o });
 
-const IDLE: Record<FighterId, Pose> = {
+export const IDLE: Record<FighterId, Pose> = {
   // upright, chin down, weight on one leg, one hand in the pocket. Nothing here is urgent.
   gupta: { hips: [0, -16, 0], spine: [-1, -2, 1], chest: [-3, -4, 1], neck: [1, 0, 0], head: [5, -2, 0], ...POCKET(), armL: [4, 0, 7], foreL: [-12, 0, 0], thighL: [-5, 0, 6], shinL: [4, 0, 0], footL: [1, 8, 0], thighR: [2, 0, -5], shinR: [2, 0, 0], footR: [-2, -10, 0], y: -0.006 },
   newton: p({ spine: [4, 0, 0], chest: [2, -22, 0], neck: [0, 10, 0], head: [2, 12, 0], armR: [-38, 0, -14], foreR: [-88, 0, 0], handR: [0, 0, 0], armL: [-22, 0, 16], foreL: [-104, 0, 0] }),
   einstein: p({ spine: [9, 0, 0], chest: [6, -14, 0], neck: [-6, 8, 0], head: [-4, 8, 0], armR: [-24, 0, -26], foreR: [-62, 0, 0], handR: [-24, 0, 0], armL: [-52, 0, 20], foreL: [-58, 0, 0], handL: [-26, 0, 0] }),
   // upright scholar, one hand measuring the air
-  galileo: p({ spine: [2, 0, 0], chest: [0, -18, 0], neck: [0, 8, 0], head: [0, 10, 0], armR: [-62, 0, -12], foreR: [-54, 0, 0], handR: [-20, 0, 0], armL: [12, 0, 16], foreL: [-96, 30, 0] }),
-  raman: p({ spine: [6, 0, 0], chest: [4, -30, 0], neck: [0, 14, 0], head: [0, 14, 0], armR: [-58, 0, -10], foreR: [-92, 0, 0], armL: [-66, 0, 8], foreL: [-62, 0, 0], handL: [-20, 0, 0], thighL: [-40, 0, 8], shinL: [46, 0, 0], y: -0.1 }),
+  galileo: p({ spine: [2, 0, 0], chest: [0, -18, 0], neck: [0, 8, 0], head: [0, 10, 0], armR: [-26, 0, -14], foreR: [-64, 0, 0], handR: [-6, 0, 0], armL: [12, 0, 16], foreL: [-96, 30, 0] }),
+  raman: p({ spine: [6, 0, 0], chest: [4, -30, 0], neck: [0, 14, 0], head: [0, 14, 0], armR: [-30, 0, -12], foreR: [-84, 0, 0], armL: [-66, 0, 8], foreL: [-62, 0, 0], handL: [-20, 0, 0], thighL: [-40, 0, 8], shinL: [46, 0, 0], y: -0.1 }),
   // low and wide, like a wrestler
   archimedes: p({ spine: [14, 0, 0], chest: [6, -12, 0], neck: [-8, 6, 0], head: [-6, 6, 0], armR: [-40, 0, -34], foreR: [-58, 0, 0], armL: [-46, 0, 34], foreL: [-58, 0, 0], thighL: [-44, 0, 14], shinL: [54, 0, 0], thighR: [14, 0, -18], shinR: [46, 0, 0], y: -0.13 }),
-  curie: p({ spine: [2, 0, 0], chest: [0, -16, 0], neck: [0, 8, 0], head: [2, 8, 0], armR: [-46, 0, -8], foreR: [-106, 0, 0], handR: [-10, 0, 0], armL: [-16, 0, 12], foreL: [-88, 0, 0] }),
-  tesla: p({ spine: [-2, 0, 0], chest: [-2, -20, 0], neck: [0, 12, 0], head: [4, 10, 0], armR: [-70, 0, -16], foreR: [-46, 0, 0], handR: [-34, 0, 0], armL: [14, 0, 14], foreL: [-60, 20, 0], thighL: [-22, 0, 5], shinL: [24, 0, 0], y: -0.035 }),
+  curie: p({ spine: [2, 0, 0], chest: [0, -16, 0], neck: [0, 8, 0], head: [2, 8, 0], armR: [-18, 0, -12], foreR: [-66, 0, 0], handR: [0, 0, 0], armL: [-16, 0, 12], foreL: [-88, 0, 0] }),
+  tesla: p({ spine: [-2, 0, 0], chest: [-2, -20, 0], neck: [0, 12, 0], head: [4, 10, 0], armR: [-20, 0, -14], foreR: [-88, 0, 0], handR: [0, 0, 0], armL: [14, 0, 14], foreL: [-60, 20, 0], thighL: [-22, 0, 5], shinL: [24, 0, 0], y: -0.035 }),
   noether: p({ spine: [4, 0, 0], chest: [2, 0, 0], neck: [0, 0, 0], head: [2, 0, 0], armR: [-44, 0, -30], foreR: [-84, 40, 0], handR: [-10, 0, 0], armL: [-44, 0, 30], foreL: [-84, -40, 0], handL: [-10, 0, 0] }),
-  // an archer taking aim: one arm sights along the sky, the other holds the string
-  aryabhata: p({ hips: [0, -10, 0], spine: [2, -6, 0], chest: [-2, -26, 0], neck: [0, 18, 0], head: [-4, 18, 0], armL: [-84, 0, 6], foreL: [-12, 0, 0], handL: [-20, 0, 0], armR: [-58, 0, -34], foreR: [-124, 0, 0], y: -0.09 }),
+  // one arm sights along the sky, the other holds the gnomon
+  aryabhata: p({ hips: [0, -10, 0], spine: [2, -6, 0], chest: [-2, -26, 0], neck: [0, 18, 0], head: [-4, 18, 0], armL: [-84, 0, 6], foreL: [-12, 0, 0], handL: [-20, 0, 0], armR: [-22, 0, -34], foreR: [-72, 0, 0], y: -0.09 }),
   // teacher: one finger raised, the other hand holding the palm leaf
-  bhaskara: p({ spine: [2, 0, 0], chest: [0, -16, 0], neck: [0, 8, 0], head: [2, 8, 0], armR: [-66, 0, -18], foreR: [-98, 0, 0], handR: [10, 0, 0], armL: [-34, 0, 12], foreL: [-84, 0, 0], handL: [50, 0, 0] }),
+  bhaskara: p({ spine: [2, 0, 0], chest: [0, -16, 0], neck: [0, 8, 0], head: [2, 8, 0], armR: [-26, 0, -16], foreR: [-82, 0, 0], handR: [6, 0, 0], armL: [-34, 0, 12], foreL: [-84, 0, 0], handL: [50, 0, 0] }),
   // steady hands, the needle held between them
-  sushruta: p({ spine: [9, 0, 0], chest: [5, -10, 0], neck: [4, 4, 0], head: [8, 6, 0], armR: [-48, 0, 8], foreR: [-82, 0, 0], handR: [-16, 0, 0], armL: [-56, 0, -4], foreL: [-60, 0, 0], handL: [10, 0, 0], thighL: [-38, 0, 8], shinL: [44, 0, 0], y: -0.095 }),
+  sushruta: p({ spine: [9, 0, 0], chest: [5, -10, 0], neck: [4, 4, 0], head: [8, 6, 0], armR: [-34, 0, -2], foreR: [-76, 0, 0], handR: [0, 0, 0], armL: [-56, 0, -4], foreL: [-60, 0, 0], handL: [10, 0, 0], thighL: [-38, 0, 8], shinL: [44, 0, 0], y: -0.095 }),
   // tree pose, vrikshasana: one foot against the other knee, palms together
   patanjali: { spine: [-2, 0, 0], chest: [-2, -8, 0], neck: [0, 4, 0], head: [0, 6, 0], ...NAMASTE(), thighL: [-54, 0, 46], shinL: [116, 0, 0], footL: [20, 0, 0], thighR: [0, 0, 2], shinR: [2, 0, 0], footR: [0, 0, 0], y: -0.005 },
+  // at rest in his chair, his head a little to one side
+  hawking: { ...SEATED(), spine: [-3, 0, 0], chest: [2, -3, 3], neck: [4, 0, 6], head: [5, 4, 9] },
+  // slate against his chest, looking past everybody at something only he can see
+  ramanujan: p({ spine: [2, 0, 0], chest: [0, -14, 0], neck: [0, 6, 0], head: [-3, 8, 4], armR: [-30, 0, -10], foreR: [-82, 0, 0], armL: [-38, 0, 6], foreL: [-86, -26, 0], handL: [10, 0, 0], thighL: [-26, 0, 6], shinL: [28, 0, 0], y: -0.045 }),
   // a king receiving a visitor: chest out, one palm open, the other hand on his hip
   ravan: { hips: [0, -12, 0], spine: [-3, 0, 0], chest: [-5, -10, 0], neck: [0, 8, 0], head: [3, 8, 0], armR: [-34, 0, -26], foreR: [-70, 0, 0], handR: [-38, 0, 0], armL: [14, 0, 36], foreL: [-58, 0, -30], thighL: [-14, 0, 12], shinL: [14, 0, 0], thighR: [9, 0, -12], shinR: [12, 0, 0], y: -0.03 },
 };
+/** in the wheelchair, hands on the arm rests: his own body hardly moves, everything else does */
+export function SEATED(): Pose { return { thighL: [-86, 0, 5], shinL: [66, 0, 0], footL: [16, 0, 0], thighR: [-86, 0, -5], shinR: [66, 0, 0], footR: [16, 0, 0], armR: [-20, 0, -7], foreR: [-62, 6, 0], handR: [0, 0, 0], armL: [-20, 0, 7], foreL: [-62, -6, 0], handL: [0, 0, 0], y: -0.4 }; }
 /** the hand that stays in the pocket unless something special is going on */
-function POCKET(): Pose { return { armR: [22, 0, -17], foreR: [-46, 0, 42], handR: [6, 0, 8] }; }
+export function POCKET(): Pose { return { armR: [22, 0, -17], foreR: [-46, 0, 42], handR: [6, 0, 8] }; }
 const OUT = new Set<Fighter['state']>(['ultcast', 'spcast', 'spdash', 'scene', 'down', 'dead', 'getup']);
 /** palms together at the heart */
-function NAMASTE(): Pose { return { armR: [-46, 0, -6], foreR: [-104, 44, 0], handR: [-30, 0, 0], armL: [-46, 0, 6], foreL: [-104, -44, 0], handL: [-30, 0, 0] }; }
+export function NAMASTE(): Pose { return { armR: [-46, 0, -6], foreR: [-104, 44, 0], handR: [-30, 0, 0], armL: [-46, 0, 6], foreL: [-104, -44, 0], handL: [-30, 0, 0] }; }
 /** legs folded in padmasana; the hips decide how high he floats */
-const LOTUS: Pose = { thighL: [-74, 0, 52], shinL: [128, 0, -58], footL: [30, 0, 0], thighR: [-78, 0, -52], shinR: [128, 0, 58], footR: [30, 0, 0] };
+export const LOTUS: Pose = { thighL: [-74, 0, 52], shinL: [128, 0, -58], footL: [30, 0, 0], thighR: [-78, 0, -52], shinR: [128, 0, 58], footR: [30, 0, 0] };
 
 const PUNCH_L: Pose = p({ hips: [0, -14, 0], spine: [10, -14, 0], chest: [6, -34, 0], neck: [0, 24, 0], head: [0, 20, 0], armL: [-92, 0, 4], foreL: [-4, 0, 0], armR: [-18, 0, -22], foreR: [-118, 0, 0], thighL: [-48, 0, 4], shinL: [40, 0, 0], thighR: [32, 0, -6], shinR: [14, 0, 0], y: -0.12, fwd: 0.12 });
 const PUNCH_R: Pose = p({ hips: [0, 22, 0], spine: [12, 20, 0], chest: [8, 38, 0], neck: [0, -28, 0], head: [0, -26, 0], armR: [-94, 0, -4], foreR: [-4, 0, 0], armL: [-24, 0, 20], foreL: [-116, 0, 0], thighL: [-50, 0, 4], shinL: [44, 0, 0], thighR: [36, 0, -6], shinR: [12, 0, 0], y: -0.13, fwd: 0.16 });
@@ -55,10 +61,60 @@ const OPEN: Pose = { handR: [-72, 0, 0], handL: [-72, 0, 0] };
 const JABS: Partial<Record<FighterId, [Pose, Pose, Pose]>> = {
   // a bored backhand, a push with the sole of the shoe, and a roundhouse: the pocket hand never helps
   gupta: [p({ hips: [0, -10, 0], spine: [0, -4, 0], chest: [0, -10, 0], neck: [0, 4, 0], head: [4, 2, 0], armL: [-88, 0, 10], foreL: [-6, 0, 0], handL: [0, 0, 14], thighL: [-26, 0, 6], shinL: [20, 0, 0], thighR: [14, 0, -8], shinR: [10, 0, 0], y: -0.04, fwd: 0.12 }), { hips: [-10, 0, 0], spine: [-14, 0, 0], chest: [-6, 0, 0], neck: [12, 0, 0], head: [12, 0, 0], armL: [14, 0, 26], foreL: [-30, 0, 0], thighL: [-92, 0, 4], shinL: [6, 0, 0], footL: [-30, 0, 0], thighR: [8, 0, -5], shinR: [12, 0, 0], y: -0.03, fwd: 0.1 }, { hips: [-8, 62, 0], spine: [-14, 10, 14], chest: [-6, 0, 10], neck: [8, -30, 0], head: [6, -34, 0], armL: [-30, 0, 46], foreL: [-50, 0, 0], thighR: [-86, 0, -52], shinR: [8, 0, 0], footR: [10, 0, 0], thighL: [4, 0, 5], shinL: [12, 0, 0], y: -0.02, fwd: 0.14 }],
-  aryabhata: [{ ...PUNCH_L, foreL: [-2, 0, 0], armR: [-70, 0, -50], foreR: [-126, 0, 0] }, p({ hips: [0, 40, 0], spine: [6, 24, 0], chest: [2, 34, 0], neck: [0, -34, 0], head: [0, -34, 0], armR: [-88, 0, -34], foreR: [-2, 0, 0], armL: [-88, 0, 78], foreL: [-4, 0, 0], thighL: [-44, 0, 4], shinL: [40, 0, 0], y: -0.11, fwd: 0.14 }), { ...KICK, armR: [-30, 0, -84], foreR: [-8, 0, 0], armL: [-30, 0, 84], foreL: [-8, 0, 0] }],
-  bhaskara: [{ ...PUNCH_L, handL: [-70, 0, 0] }, p({ hips: [0, 20, 0], spine: [24, 18, 0], chest: [14, 30, 0], neck: [-10, -24, 0], head: [-10, -22, 0], armR: [-70, 0, -4], foreR: [-2, 0, 0], armL: [30, 0, 34], foreL: [-50, 0, 0], thighL: [-58, 0, 6], shinL: [56, 0, 0], thighR: [34, 0, -8], shinR: [18, 0, 0], y: -0.17, fwd: 0.14 }), p({ hips: [0, 24, 0], spine: [-10, 10, 0], chest: [-14, 26, 0], neck: [0, -20, 0], head: [-6, -20, 0], armR: [-138, 0, -6], foreR: [-20, 0, 0], armL: [26, 0, 30], foreL: [-70, 0, 0], thighL: [-30, 0, 6], shinL: [20, 0, 0], thighR: [30, 0, -8], shinR: [10, 0, 0], y: -0.02, fwd: 0.18 })],
-  sushruta: [{ ...PUNCH_L, spine: [4, -14, 0], armL: [-86, 0, 2], handL: [-12, 0, 0] }, { ...PUNCH_R, spine: [16, 16, 0], armR: [-76, 0, -2], handR: [-12, 0, 0] }, p({ hips: [0, 6, 0], spine: [16, 0, 0], chest: [10, 0, 0], head: [-16, 0, 0], armR: [-92, 0, 6], foreR: [-8, 0, 0], armL: [-92, 0, -6], foreL: [-8, 0, 0], thighL: [-62, 0, 8], shinL: [60, 0, 0], thighR: [38, 0, -10], shinR: [16, 0, 0], y: -0.17, fwd: 0.2 })],
   patanjali: [{ ...PUNCH_L, ...LOTUS, ...OPEN, armR: [-46, 0, -6], foreR: [-104, 44, 0], y: -0.42, fwd: 0.2 }, { ...PUNCH_R, ...LOTUS, ...OPEN, armL: [-46, 0, 6], foreL: [-104, -44, 0], y: -0.4, fwd: 0.24 }, { ...LOTUS, spine: [10, 0, 0], chest: [6, 0, 0], head: [-10, 0, 0], armR: [-92, 0, 8], foreR: [-2, 0, 0], armL: [-92, 0, -8], foreL: [-2, 0, 0], ...OPEN, y: -0.3, fwd: 0.34 }],
+};
+
+/*
+ * Blows with a tool in the right hand: wind up, arrive, follow through. Everybody mixes these in their own order and posture.
+ */
+interface Blow { w: Pose; p: Pose; f: Pose }
+const DEEP: Pose = { thighL: [-66, 0, 6], shinL: [58, 0, 0], thighR: [44, 0, -8], shinR: [8, 0, 0], y: -0.2 };
+const blow = (w: Pose, q: Pose, f: Pose): Blow => ({ w: p(w), p: p(q), f: p(f) });
+const THRUST = blow(
+  { hips: [0, -20, 0], spine: [4, -18, 0], chest: [0, -28, 0], neck: [0, 28, 0], head: [0, 28, 0], armR: [44, 0, -20], foreR: [-122, 0, 0], handR: [20, 0, 0], armL: [-70, 0, 8], foreL: [-40, 0, 0], y: -0.12 },
+  { hips: [0, 24, 0], spine: [12, 22, 0], chest: [8, 38, 0], neck: [0, -30, 0], head: [0, -28, 0], armR: [-92, 0, -4], foreR: [-3, 0, 0], handR: [28, 0, 0], armL: [26, 0, 34], foreL: [-60, 0, 0], thighL: [-52, 0, 4], shinL: [46, 0, 0], thighR: [36, 0, -6], shinR: [12, 0, 0], y: -0.14, fwd: 0.18 },
+  { hips: [0, 28, 0], spine: [16, 24, 0], chest: [8, 40, 0], neck: [0, -32, 0], head: [-2, -30, 0], armR: [-84, 0, 2], foreR: [-12, 0, 0], handR: [30, 0, 0], armL: [34, 0, 38], foreL: [-46, 0, 0], thighL: [-56, 0, 4], shinL: [52, 0, 0], thighR: [38, 0, -6], shinR: [14, 0, 0], y: -0.15, fwd: 0.16 });
+const SWEEP = blow(
+  { hips: [0, -30, 0], spine: [2, -20, 0], chest: [0, -36, 0], neck: [0, 36, 0], head: [0, 34, 0], armR: [-62, 0, -92], foreR: [-46, 0, 0], armL: [-58, 0, 0], foreL: [-60, 0, 0], y: -0.1 },
+  { hips: [0, 18, 0], spine: [8, 18, 0], chest: [4, 26, 0], neck: [0, -20, 0], head: [0, -20, 0], armR: [-90, 0, -20], foreR: [-4, 0, 0], handR: [24, 0, 0], armL: [20, 0, 40], foreL: [-50, 0, 0], thighL: [-46, 0, 4], shinL: [42, 0, 0], y: -0.12, fwd: 0.14 },
+  { hips: [0, 34, 0], spine: [10, 28, 0], chest: [4, 44, 0], neck: [0, -44, 0], head: [0, -40, 0], armR: [-78, 0, 44], foreR: [-34, 0, 0], handR: [16, 0, 0], armL: [30, 0, 44], foreL: [-40, 0, 0], thighL: [-48, 0, 4], shinL: [44, 0, 0], y: -0.12, fwd: 0.14 });
+const RETURN = blow(
+  { hips: [0, 28, 0], spine: [8, 24, 0], chest: [2, 40, 0], neck: [0, -40, 0], head: [0, -36, 0], armR: [-74, 0, 52], foreR: [-70, 0, 0], armL: [10, 0, 30], foreL: [-60, 0, 0], y: -0.12, fwd: 0.06 },
+  { hips: [0, 6, 0], spine: [6, 4, 0], chest: [2, 10, 0], neck: [0, -8, 0], head: [0, -8, 0], armR: [-90, 0, -12], foreR: [-4, 0, 0], handR: [26, 0, 0], armL: [-20, 0, 30], foreL: [-90, 0, 0], thighL: [-48, 0, 4], shinL: [44, 0, 0], y: -0.12, fwd: 0.16 },
+  { hips: [0, -20, 0], spine: [2, -14, 0], chest: [-2, -26, 0], neck: [0, 26, 0], head: [0, 26, 0], armR: [-72, 0, -78], foreR: [-14, 0, 0], handR: [10, 0, 0], armL: [-40, 0, 14], foreL: [-90, 0, 0], y: -0.1, fwd: 0.14 });
+const OVER = blow(
+  { hips: [0, -14, 0], spine: [-12, -10, 0], chest: [-12, -18, 0], neck: [-2, 16, 0], head: [4, 16, 0], armR: [-176, 0, -10], foreR: [-58, 0, 0], armL: [-84, 0, 6], foreL: [-24, 0, 0], thighL: [-26, 0, 6], shinL: [26, 0, 0], y: -0.03 },
+  { hips: [0, 18, 0], spine: [24, 14, 0], chest: [14, 24, 0], neck: [-12, -20, 0], head: [-14, -18, 0], armR: [-104, 0, -4], foreR: [-4, 0, 0], handR: [24, 0, 0], armL: [28, 0, 34], foreL: [-60, 0, 0], ...DEEP, fwd: 0.22 },
+  { hips: [0, 20, 0], spine: [38, 14, 0], chest: [18, 24, 0], neck: [-18, -20, 0], head: [-24, -18, 0], armR: [-52, 0, 4], foreR: [-8, 0, 0], handR: [16, 0, 0], armL: [36, 0, 38], foreL: [-40, 0, 0], ...DEEP, y: -0.25, fwd: 0.22 });
+const RISE = blow(
+  { hips: [0, -22, 0], spine: [26, -16, 0], chest: [10, -28, 0], neck: [-10, 28, 0], head: [-14, 28, 0], armR: [34, 0, -22], foreR: [-20, 0, 0], armL: [-66, 0, 10], foreL: [-50, 0, 0], thighL: [-70, 0, 8], shinL: [82, 0, 0], thighR: [26, 0, -14], shinR: [54, 0, 0], y: -0.26 },
+  { hips: [0, 20, 0], spine: [2, 18, 0], chest: [-4, 32, 0], neck: [0, -28, 0], head: [-6, -26, 0], armR: [-96, 0, -4], foreR: [-4, 0, 0], handR: [10, 0, 0], armL: [30, 0, 36], foreL: [-50, 0, 0], thighL: [-40, 0, 6], shinL: [32, 0, 0], thighR: [34, 0, -8], shinR: [8, 0, 0], y: -0.06, fwd: 0.18 },
+  { hips: [0, 26, 0], spine: [-12, 18, 0], chest: [-12, 32, 0], neck: [-2, -28, 0], head: [-10, -26, 0], armR: [-158, 0, -10], foreR: [-8, 0, 0], armL: [30, 0, 40], foreL: [-40, 0, 0], thighL: [-30, 0, 6], shinL: [18, 0, 0], thighR: [30, 0, -8], shinR: [6, 0, 0], y: -0.01, fwd: 0.2 });
+/** the same blow in somebody's own posture */
+const as = (b: Blow, o: Pose, w: Pose = {}): Blow => ({ w: { ...b.w, ...w }, p: { ...b.p, ...o }, f: { ...b.f, ...o, armR: b.f.armR, foreR: b.f.foreR } });
+/** both hands on a long rod */
+const both = (b: Blow): Blow => { const l = (q: Pose): Pose => { const [x, , z] = q.armR!, [e] = q.foreR!; return { ...q, armL: [x + 6, 0, -z * 0.3 - 26], foreL: [e - 26, -24, 0] }; }; return { w: l(b.w), p: l(b.p), f: l(b.f) }; };
+// a fencer keeps the body narrow and the free hand high behind
+const FENCE: Pose = { armL: [38, 0, 62], foreL: [-84, 0, 0], handL: [-20, 0, 0] };
+export const BLOWS: Partial<Record<FighterId, [Blow, Blow, Blow]>> = {
+  newton: [as(THRUST, { armL: [-16, 0, 18], foreL: [-108, 0, 0] }), SWEEP, OVER],
+  einstein: [as(THRUST, { ...FENCE, spine: [4, 22, 0] }, FENCE), as(RISE, FENCE, FENCE), as(RETURN, { ...FENCE, ...DEEP, fwd: 0.24 }, FENCE)],
+  galileo: [THRUST, SWEEP, OVER],
+  raman: [as(THRUST, { spine: [6, 24, 0], armL: [-60, 0, 14], foreL: [-110, 0, 0] }), as(RISE, { armL: [-60, 0, 14], foreL: [-110, 0, 0], y: -0.12 }), as(THRUST, { ...DEEP, spine: [18, 26, 0], fwd: 0.28 })],
+  archimedes: [both(THRUST), both(SWEEP), both(as(RETURN, { ...DEEP, fwd: 0.2 }))],
+  curie: [both(SWEEP), both(RETURN), both(OVER)],
+  tesla: [as(THRUST, { spine: [0, 22, 0], chest: [-2, 38, 0], armL: [16, 0, 14], foreL: [-96, 30, 0] }), as(RETURN, { spine: [-2, 2, 0], armL: [16, 0, 14], foreL: [-96, 30, 0] }), as(THRUST, { ...DEEP, armR: [-100, 0, -4], armL: [-40, 0, 88], foreL: [-10, 0, 0], fwd: 0.26 })],
+  // the chair does it: it drives into them, swings its whole weight round, and rises on its back wheels to come down again
+  hawking: [
+    { w: { ...SEATED(), fwd: -0.16, tilt: 4 }, p: { ...SEATED(), fwd: 0.42, tilt: -4, spine: [-6, 0, 0] }, f: { ...SEATED(), fwd: 0.3, tilt: 0 } },
+    { w: { ...SEATED(), fwd: 0.1, turn: -60 }, p: { ...SEATED(), fwd: 0.4, turn: 50 }, f: { ...SEATED(), fwd: 0.3, turn: 110 } },
+    { w: { ...SEATED(), fwd: 0.05, tilt: 34, head: [14, 4, 6] }, p: { ...SEATED(), fwd: 0.5, tilt: -9, spine: [-4, 0, 0] }, f: { ...SEATED(), fwd: 0.4, tilt: 0 } },
+  ],
+  ramanujan: [as(THRUST, { armL: [-30, 0, 10], foreL: [-100, -20, 0] }), as(RETURN, { armL: [-30, 0, 10], foreL: [-100, -20, 0] }), as(OVER, { spine: [18, 14, 0] })],
+  noether: [as(SWEEP, { armL: [-30, 0, 16], foreL: [-96, -20, 0] }), as(RETURN, { armL: [-30, 0, 16], foreL: [-96, -20, 0] }), OVER],
+  aryabhata: [as(THRUST, { armL: [-80, 0, 70], foreL: [-6, 0, 0] }), as(RISE, { armL: [-70, 0, 80], foreL: [-6, 0, 0] }), as(SWEEP, { ...DEEP, armL: [-60, 0, 88], foreL: [-6, 0, 0], fwd: 0.22 })],
+  bhaskara: [as(THRUST, { spine: [18, 20, 0] }), as(RETURN, { spine: [12, 4, 0] }), as(SWEEP, { ...DEEP, spine: [16, 24, 0], fwd: 0.22 })],
+  sushruta: [as(THRUST, { spine: [4, 16, 0], armL: [-74, 0, 0], foreL: [-60, 0, 0], fwd: 0.12 }), as(RISE, { spine: [6, 12, 0], armL: [-74, 0, 0], foreL: [-60, 0, 0], y: -0.12 }), as(THRUST, { ...DEEP, spine: [12, 18, 0], armL: [-84, 0, -4], foreL: [-30, 0, 0], fwd: 0.2 })],
 };
 
 const A = {
@@ -73,7 +129,31 @@ const A = {
   clash: p({ spine: [20, 0, 0], chest: [10, 0, 0], neck: [-10, 0, 0], head: [-14, 0, 0], armR: [-88, 0, 8], foreR: [-12, 0, 0], handR: [-60, 0, 0], armL: [-94, 0, -8], foreL: [-12, 0, 0], handL: [-60, 0, 0], thighL: [-62, 0, 8], shinL: [66, 0, 0], thighR: [42, 0, -10], shinR: [20, 0, 0], footR: [20, 0, 0], y: -0.22, fwd: 0.05 }),
 };
 
-const CAST: Record<string, [Pose, Pose]> = {
+/** a guard with something in the hand: the tool stands between them and the rival */
+const PARRY: Pose = { ...A.guard, armR: [-70, 0, 14], foreR: [-78, 0, 10], handR: [-10, 0, 0], armL: [-66, -20, -6], foreL: [-108, 0, -20] };
+export const GUARDED: Partial<Record<FighterId, Pose>> = {
+  newton: { ...PARRY, spine: [6, 0, 0], y: -0.1 }, einstein: { ...PARRY, ...FENCE, hips: [0, 26, 0], spine: [4, 14, 0], head: [6, -36, 0] }, galileo: { ...PARRY, armL: [-84, -10, -4], foreL: [-62, 0, 0] }, raman: { ...PARRY, y: -0.17, spine: [16, 0, 0] },
+  archimedes: { ...PARRY, armL: [-84, 0, -20], foreL: [-60, 0, 0], y: -0.12 }, curie: { ...PARRY, armL: [-84, 0, -20], foreL: [-60, 0, 0], spine: [6, 0, 0] }, tesla: { ...PARRY, spine: [0, 0, 0], chest: [2, 0, 0], y: -0.05, thighL: [-26, 0, 6], shinL: [24, 0, 0] }, noether: PARRY,
+  aryabhata: { ...PARRY, armL: [-88, 0, 10], foreL: [-30, 0, 0] }, bhaskara: { ...PARRY, armL: [-78, 0, -10], foreL: [-70, 0, 0] }, sushruta: { ...PARRY, spine: [8, 0, 0], armL: [-80, 0, 0], foreL: [-56, 0, 0] },
+  hawking: { ...SEATED(), turn: 24, tilt: 7, head: [2, -14, 6], neck: [2, -8, 3] },
+  ramanujan: { ...PARRY, armL: [-72, -14, -8], foreL: [-96, -10, 0], spine: [6, 0, 0], y: -0.09 },
+  // palms forward: nothing gets past, and nobody is hurt
+  patanjali: { ...IDLE.patanjali, ...LOTUS, armR: [-78, 0, 6], foreR: [-46, 0, 0], armL: [-78, 0, -6], foreL: [-46, 0, 0], handR: [-60, 0, 0], handL: [-60, 0, 0], y: -0.42 },
+};
+/** how they walk: lean, length of the step, lift, swing of the arms, sway of the shoulders */
+const GAIT: Record<FighterId, [number, number, number, number, number]> = { gupta: [0, 1, 1, 1, 0], newton: [6, 0.8, 0.7, 0.4, 2], einstein: [15, 1.05, 1.5, 1.3, 6], galileo: [9, 0.85, 0.8, 0.7, 4], raman: [18, 1.15, 1.1, 1, 3], archimedes: [13, 0.9, 1.3, 0.6, 7], curie: [8, 0.72, 0.8, 0.4, 2], tesla: [2, 1.1, 0.6, 0.6, 1], noether: [17, 1.12, 1.2, 1.2, 5], aryabhata: [6, 1, 0.8, 0.5, 2], bhaskara: [5, 0.82, 0.7, 0.5, 3], sushruta: [8, 0.9, 0.5, 0.3, 1], patanjali: [0, 1, 1, 1, 0], hawking: [0, 1, 1, 1, 0], ramanujan: [5, 0.9, 0.9, 0.6, 4], ravan: [-3, 0.85, 1.1, 0.7, 3] };
+
+export const CAST: Record<string, [Pose, Pose]> = {
+  /* ---- Hawking: he looks, and space answers. One finger is enough for the joystick */
+  'hawking.force': [{ ...SEATED(), tilt: 5, fwd: -0.08, head: [10, 0, 4] }, { ...SEATED(), tilt: -3, fwd: 0.12, head: [-2, 0, 2], foreR: [-58, 0, 0], handR: [-24, 0, 0] }],
+  'hawking.field': [{ ...SEATED(), tilt: 9, head: [-8, 0, 4], neck: [-4, 0, 2] }, { ...SEATED(), tilt: 0, head: [8, 0, 2], handR: [-20, 0, 0], handL: [-20, 0, 0] }],
+  'hawking.frame': [{ ...SEATED(), turn: -70, tilt: 4 }, { ...SEATED(), turn: 120, fwd: 0.2, tilt: 6 }],
+  'hawking.ult': [{ ...SEATED(), tilt: 14, y: -0.4, head: [-14, 0, 3], neck: [-6, 0, 0] }, { ...SEATED(), tilt: 2, head: [-4, 0, 3], handR: [-26, 0, 0], handL: [-26, 0, 0] }],
+  /* ---- Ramanujan: writes the answer first, and lets it go */
+  'ramanujan.force': [p({ hips: [0, -8, 0], spine: [6, -8, 0], chest: [4, -20, 0], neck: [4, 14, 0], head: [10, 14, 0], armR: [-58, 0, 6], foreR: [-86, 14, 0], handR: [14, 0, 0], armL: [-44, 0, -2], foreL: [-84, -20, 0], handL: [24, 0, 0], y: -0.07 }), p({ hips: [0, 20, 0], spine: [8, 18, 0], chest: [4, 30, 0], neck: [0, -24, 0], head: [-2, -24, 0], armR: [-92, 0, -4], foreR: [-4, 0, 0], handR: [-10, 0, 0], armL: [-30, 0, 12], foreL: [-96, -20, 0], thighL: [-46, 0, 6], shinL: [40, 0, 0], y: -0.1, fwd: 0.12 })],
+  'ramanujan.field': [p({ spine: [-6, 0, 0], chest: [-8, -8, 0], neck: [-6, 0, 0], head: [-12, 6, 0], armR: [-142, 0, -8], foreR: [-34, 0, 0], armL: [-34, 0, 8], foreL: [-90, -24, 0], y: -0.03 }), p({ spine: [22, 6, 0], chest: [12, 8, 0], head: [-14, -8, 0], armR: [-58, 0, 0], foreR: [-8, 0, 0], armL: [-58, 0, 14], foreL: [-10, 0, 0], thighL: [-58, 0, 8], shinL: [62, 0, 0], y: -0.18 })],
+  'ramanujan.frame': [p({ spine: [2, 0, 0], head: [8, 0, 0], armR: [-56, 0, 4], foreR: [-112, 20, 0], armL: [-36, 0, 6], foreL: [-88, -24, 0], y: -0.05 }), p({ hips: [0, 14, 0], spine: [6, 12, 0], chest: [2, 20, 0], head: [-2, -18, 0], armR: [-88, 0, -14], foreR: [-8, 0, 0], handR: [-50, 0, 0], armL: [-30, 0, 14], foreL: [-90, -20, 0], thighL: [-36, 0, 6], shinL: [32, 0, 0], y: -0.07, fwd: 0.08 })],
+  'ramanujan.ult': [p({ spine: [4, 0, 0], chest: [2, 0, 0], neck: [8, 0, 0], head: [14, 0, 0], armR: [-48, 0, 4], foreR: [-74, 14, 0], handR: [40, 0, 0], armL: [-48, 0, -4], foreL: [-74, -14, 0], handL: [40, 0, 0], y: -0.04 }), p({ spine: [-8, 0, 0], chest: [-10, 0, 0], head: [-12, 0, 0], armR: [-128, 0, -42], foreR: [-14, 0, 0], handR: [-24, 0, 0], armL: [-128, 0, 42], foreL: [-14, 0, 0], handL: [-24, 0, 0], y: -0.03 })],
   /* ---- Ravan: large, slow, certain gestures */
   'ravan.force': [p({ hips: [0, 24, 0], spine: [-6, 24, 0], chest: [-4, 34, 0], neck: [0, -26, 0], head: [0, -26, 0], armR: [-150, 0, -34], foreR: [-58, 0, 0], armL: [-70, 0, 14], foreL: [-20, 0, 0], y: -0.08 }), p({ hips: [0, -22, 0], spine: [20, -20, 0], chest: [12, -34, 0], neck: [0, 24, 0], head: [-10, 22, 0], armR: [-62, 0, 26], foreR: [-4, 0, 0], armL: [30, 0, 40], foreL: [-40, 0, 0], thighL: [-60, 0, 8], shinL: [56, 0, 0], y: -0.15, fwd: 0.2 })],
   'ravan.field': [p({ spine: [34, 0, 0], chest: [16, 0, 0], head: [-22, 0, 0], armR: [-44, 0, -18], foreR: [-20, 0, 0], handR: [40, 0, 0], armL: [-44, 0, 18], foreL: [-20, 0, 0], handL: [40, 0, 0], thighL: [-80, 0, 14], shinL: [92, 0, 0], thighR: [-30, 0, -14], shinR: [74, 0, 0], y: -0.26 }), p({ spine: [-8, 0, 0], chest: [-10, 0, 0], head: [-14, 0, 0], armR: [-164, 0, -22], foreR: [-16, 0, 0], handR: [-60, 0, 0], armL: [-164, 0, 22], foreL: [-16, 0, 0], handL: [-60, 0, 0], y: -0.04 })],
@@ -295,7 +375,7 @@ const CAST: Record<string, [Pose, Pose]> = {
     p({ spine: [26, 0, 0], chest: [16, 0, 0], head: [-20, 0, 0], armR: [-80, 0, 6], foreR: [-4, 0, 0], handR: [-60, 0, 0], armL: [-80, 0, -6], foreL: [-4, 0, 0], handL: [-60, 0, 0], thighL: [-62, 0, 8], shinL: [62, 0, 0], thighR: [32, 0, -10], shinR: [26, 0, 0], y: -0.19 }),
   ],
 };
-const WIN: Record<FighterId, Pose> = {
+export const WIN: Record<FighterId, Pose> = {
   // already walking away, two fingers in the air
   gupta: { hips: [0, 118, 0], spine: [-3, 0, 0], chest: [-2, -14, 0], neck: [0, -26, 0], head: [2, -34, 0], ...POCKET(), armL: [-58, 0, 34], foreL: [-108, 0, 0], thighL: [-14, 0, 6], shinL: [12, 0, 0], thighR: [10, 0, -5], shinR: [8, 0, 0], y: -0.012 },
   newton: { hips: [0, 30, 0], spine: [-4, 0, 0], chest: [-4, 0, 0], head: [6, 10, 0], armR: [-62, 40, 16], foreR: [-104, 0, 30], armL: [-58, -40, -16], foreL: [-104, 0, -30], thighL: [-6, 0, 9], shinL: [6, 0, 0], thighR: [4, 0, -9], shinR: [6, 0, 0], y: -0.01 },
@@ -312,6 +392,10 @@ const WIN: Record<FighterId, Pose> = {
   sushruta: { hips: [0, 30, 0], spine: [6, 0, 0], chest: [4, 0, 0], head: [10, 0, 0], ...NAMASTE(), thighL: [-5, 0, 8], shinL: [5, 0, 0], thighR: [4, 0, -8], shinR: [7, 0, 0], y: -0.01 },
   // sits down, hands resting on his knees, and goes back to his meditation
   patanjali: { ...LOTUS, hips: [0, 24, 0], spine: [-2, 0, 0], chest: [-2, 0, 0], head: [4, 0, 0], armR: [-26, 0, -30], foreR: [-34, 0, 0], handR: [50, 0, 0], armL: [-26, 0, 30], foreL: [-34, 0, 0], handL: [50, 0, 0], y: -0.3 },
+  // a full turn on the spot, as he is said to have done when he was pleased; here the end of it
+  hawking: { ...SEATED(), turn: 14, tilt: 12, spine: [-4, 0, 0], neck: [-2, 0, 4], head: [-4, 8, 8] },
+  // back to the slate: the next one has already come to him
+  ramanujan: { hips: [0, 30, 0], spine: [4, 0, 0], chest: [2, 0, 0], neck: [6, 0, 0], head: [14, 4, 0], armR: [-52, 0, 8], foreR: [-92, 18, 0], handR: [10, 0, 0], armL: [-42, 0, -2], foreL: [-86, -22, 0], handL: [24, 0, 0], thighL: [-6, 0, 8], shinL: [6, 0, 0], thighR: [4, 0, -8], shinR: [7, 0, 0], y: -0.01 },
   ravan: { hips: [0, 26, 0], spine: [-7, 0, 0], chest: [-9, 0, 0], head: [-10, 4, 0], armR: [-116, 0, -58], foreR: [-26, 0, 0], handR: [-30, 0, 0], armL: [-116, 0, 58], foreL: [-26, 0, 0], handL: [-30, 0, 0], thighL: [-5, 0, 10], shinL: [5, 0, 0], thighR: [4, 0, -10], shinR: [7, 0, 0], y: -0.01 },
 };
 
@@ -321,7 +405,7 @@ function WIN_MORE(): void { /* poses shared by the cutscenes: what each scientis
     gupta: [CAST['gupta.ult'][0], CAST['gupta.ult'][1]],
     newton: [CAST['newton.frame'][0], CAST['newton.field'][0]], einstein: [CAST['einstein.field'][0], CAST['einstein.frame'][1]], galileo: [CAST['galileo.ult'][0], CAST['galileo.ult'][1]], raman: [CAST['raman.force'][0], CAST['raman.field'][0]],
     archimedes: [CAST['archimedes.force'][0], CAST['archimedes.force'][1]], curie: [CAST['curie.field'][0], CAST['curie.field'][1]], tesla: [CAST['tesla.frame'][0], CAST['tesla.force'][1]], noether: [CAST['noether.field'][0], CAST['noether.ult'][0]],
-    aryabhata: [CAST['aryabhata.field'][0], CAST['aryabhata.frame'][0]], bhaskara: [IDLE.bhaskara, CAST['bhaskara.ult'][1]], sushruta: [IDLE.sushruta, CAST['sushruta.frame'][1]], patanjali: [CAST['patanjali.field'][0], CAST['patanjali.field'][1]], ravan: [flexPose(4, 0).pose, CAST['ravan.force'][1]],
+    aryabhata: [CAST['aryabhata.field'][0], CAST['aryabhata.frame'][0]], bhaskara: [IDLE.bhaskara, CAST['bhaskara.ult'][1]], sushruta: [IDLE.sushruta, CAST['sushruta.frame'][1]], patanjali: [CAST['patanjali.field'][0], CAST['patanjali.field'][1]], hawking: [CAST['hawking.ult'][0], CAST['hawking.ult'][1]], ramanujan: [CAST['ramanujan.force'][0], CAST['ramanujan.ult'][1]], ravan: [flexPose(4, 0).pose, CAST['ravan.force'][1]],
   };
   for (const id in S) CAST[id + '.special'] = S[id as FighterId];
 }
@@ -334,8 +418,42 @@ const wave = (a: Pose, b: BoneName, r: Rot): void => { const q = a[b] ?? [0, 0, 
 /** `last` is the most recent law used, so recoveries keep the right follow-through. `clock` is render time. */
 export function targetPose(f: Fighter, clock: number, last: string): Target {
   const t = f.id === 'gupta' && f.state === 'scene' ? suited(f.t) : f.id === 'gupta' && f.state === 'move' ? stroll(f) : f.id === 'gupta' && f.state === 'guard' ? { rate: 36, pose: CALM } : pose(f, clock, last);
+  if (f.id === 'hawking') return seated(f, clock, t);
   if (f.id === 'gupta' && !OUT.has(f.state) && !(f.state === 'recover' && /ult|special/.test(last))) t.pose = { ...t.pose, ...POCKET() };
   return t;
+}
+/** when he gets up, on the clock of his film */
+export const STANDS = -2.05;
+/** the surprise: hands on the arm rests, up, and arms wide; later he throws the beginning of everything */
+function risen(t: number): Target {
+  const legs: Pose = { thighL: [-4, 0, 7], shinL: [6, 0, 0], thighR: [5, 0, -7], shinR: [6, 0, 0], y: -0.01, tilt: 0, turn: 0, fwd: 0 };
+  if (t < STANDS) return { rate: 12, pose: { ...SEATED(), spine: [22, 0, 0], chest: [10, 0, 0], head: [6, 0, 0], armR: [6, 0, -14], foreR: [-74, 0, 0], armL: [6, 0, 14], foreL: [-74, 0, 0] } };
+  if (t < STANDS + 0.45) return { rate: 9, pose: { ...legs, spine: [12, 0, 0], chest: [4, 0, 0], head: [10, 0, 0], armR: [-14, 0, -16], foreR: [-30, 0, 0], armL: [-14, 0, 16], foreL: [-30, 0, 0], y: -0.05 } };
+  if (t < 1.4) return { rate: 13, pose: { ...legs, spine: [-6, 0, 0], chest: [-8, 0, 0], neck: [-2, 0, 0], head: [-3, 0, 3], armR: [-34, 0, -66], foreR: [-34, 0, 0], handR: [-30, 0, 0], armL: [-34, 0, 66], foreL: [-34, 0, 0], handL: [-30, 0, 0] } };
+  return { rate: 8, pose: { ...legs, spine: [-4, 0, 0], chest: [-6, 0, 0], head: [-10, 0, 0], armR: [-128, 0, -34], foreR: [-22, 0, 0], armL: [-128, 0, 34], foreL: [-22, 0, 0] } };
+}
+/** Hawking: whatever happens in a fight, he stays in his chair, and it stays upright. Only in his film he gets up. It rolls instead of walking, rises instead of jumping, and slides instead of falling. */
+function seated(f: Fighter, clock: number, t: Target): Target {
+  const S = SEATED(), b = Math.sin(clock * 1.7), hold = (q: Pose, rate: number): Target => ({ rate, pose: { ...S, head: IDLE.hawking.head, neck: IDLE.hawking.neck, ...q } });
+  switch (f.state) {
+    case 'scene': return risen(f.t);
+    case 'idle': return hold({ ...IDLE.hawking, tilt: 0, chest: [2 + b, -3, 3] }, 10);
+    case 'move': { const go = Math.sign(f.vx * f.face); return hold({ tilt: go * 5, spine: [go > 0 ? -5 : 2, 0, 0], handR: [-14 * go, 0, 0] }, 12); }
+    case 'air': return hold({ tilt: f.vy > 0 ? 14 : -4, head: [-4, 2, 6] }, 12);
+    case 'airstrike': return hold({ tilt: -20, fwd: 0.24, turn: 24 }, 30);
+    case 'hit': case 'frozen': return hold({ tilt: 13, fwd: -0.14, head: [-8, 0, 12], spine: [-6, 0, 0] }, f.state === 'hit' ? 36 : 0);
+    case 'stagger': return hold({ turn: Math.sin(clock * 8) * 16, tilt: 5, head: [12, 0, 8 + Math.cos(clock * 8) * 5] }, 16);
+    case 'caught': return hold({ tilt: f.t < 3.2 ? 3 : 15, head: [-4, 0, 8] }, 10);
+    case 'down': return hold({ tilt: f.y > 0.05 ? 24 : 0, turn: f.y > 0.05 ? -40 : 0, head: [10, 0, 10] }, 12);
+    case 'dead': return hold({ tilt: f.y > 0.05 ? 20 : 0, head: [24, 0, 10], neck: [10, 0, 4] }, 8);
+    case 'getup': return hold({}, 14);
+    case 'clash': return hold({ tilt: -7 + Math.sin(clock * 43) * 1.5, fwd: 0.1, head: [4, 0, 4] }, 30);
+    case 'spcast': return hold({ tilt: 12, fwd: -0.2 }, 14);
+    case 'spdash': return hold({ tilt: -7, fwd: 0.2, spine: [-8, 0, 0] }, 34);
+    case 'call': return hold({ turn: -20, head: [-2, -20, 4], handL: [-24, 0, 0] }, 16);
+    case 'link': return hold({ turn: f.chain.length % 2 ? 40 : -30, fwd: f.t < 0.26 ? 0.34 : 0.05 }, 30);
+    default: return t;
+  }
 }
 /** he does not duck behind his arms: one forearm, held up in time */
 const CALM: Pose = { hips: [0, -6, 0], spine: [2, 0, 0], chest: [0, -4, 0], neck: [2, 0, 0], head: [8, -4, 0], ...POCKET(), armL: [-64, -8, 14], foreL: [-84, 0, -8], handL: [-6, 0, 0], thighL: [-20, 0, 8], shinL: [18, 0, 0], thighR: [12, 0, -8], shinR: [10, 0, 0], y: -0.03 };
@@ -363,19 +481,21 @@ function pose(f: Fighter, clock: number, last: string): Target {
       return { pose: q, rate: 14 };
     }
     case 'move': {
-      const q: Pose = { ...IDLE[f.id] }, dir = Math.sign(f.vx * f.face) || 1, w = f.x * f.face * 2.1, s = Math.sin(w), c = Math.cos(w);
+      const q: Pose = { ...IDLE[f.id] }, dir = Math.sign(f.vx * f.face) || 1, [lean, step, lift, swing, sway] = GAIT[f.id], w = f.x * f.face * 2.1 / step, s = Math.sin(w), c = Math.cos(w);
       // the yogi does not walk: he glides in his seat
       if (f.id === 'patanjali') return { pose: { ...LOTUS, spine: [dir > 0 ? 10 : -8, 0, 0], head: [dir > 0 ? -8 : 6, 0, 0], ...NAMASTE(), y: -0.4 + Math.sin(clock * 5) * 0.03 }, rate: 12 };
-      q.thighL = [-10 - 40 * s, 0, 4]; q.shinL = [30 + 34 * Math.max(0, c * dir), 0, 0]; q.thighR = [-10 + 40 * s, 0, -4]; q.shinR = [30 + 34 * Math.max(0, -c * dir), 0, 0];
-      q.footL = q.footR = [-6, 0, 0]; q.y = -0.07 + Math.abs(c) * 0.035;
-      q.spine = [dir > 0 ? 15 : -5, 0, 0]; wave(q, 'armR', [s * 24, 0, 0]); wave(q, 'armL', [-s * 24, 0, 0]);
+      q.thighL = [-10 - 40 * step * s, 0, 4]; q.shinL = [26 + 38 * lift * Math.max(0, c * dir), 0, 0]; q.thighR = [-10 + 40 * step * s, 0, -4]; q.shinR = [26 + 38 * lift * Math.max(0, -c * dir), 0, 0]; q.hips = [0, s * 8 * step, c * sway * 0.4];
+      q.footL = q.footR = [-6, 0, 0]; q.y = -0.07 + Math.abs(c) * 0.035 * lift;
+      q.spine = [dir > 0 ? lean : lean * 0.3 - 9, -s * 7 * step, -c * sway]; wave(q, 'armR', [s * 24 * swing, 0, 0]); wave(q, 'armL', [-s * 24 * swing, 0, 0]);
       return { pose: q, rate: 22 };
     }
     case 'air': return { pose: A.air, rate: 18 };
     case 'airstrike': return { pose: A.airstrike, rate: 34 };
-    case 'guard': return { pose: A.guard, rate: 36 };
+    case 'guard': return { pose: GUARDED[f.id] ?? A.guard, rate: 36 };
     case 'strike': {
-      const s = STRIKES[f.combo], pose = (JABS[f.id] ?? [PUNCH_L, PUNCH_R, KICK])[f.combo];
+      const s = STRIKES[f.id][f.combo], b = BLOWS[f.id]?.[f.combo], late = f.t > s.end * 0.84;
+      if (b) return f.t < s.hit * 0.55 ? { pose: b.w, rate: 34 } : f.t < s.hit + 0.05 ? { pose: b.p, rate: 50 } : { pose: late ? GUARDED[f.id] ?? IDLE[f.id] : b.f, rate: late ? 14 : 24 };
+      const pose = (JABS[f.id] ?? [PUNCH_L, PUNCH_R, KICK])[f.combo];
       if (f.id === 'patanjali') return { pose, rate: f.t < s.end * 0.8 ? 40 : 14 };
       if (f.t < s.hit * 0.55 && f.combo > 0) return { pose: COIL, rate: 26 };
       return { pose, rate: f.t < s.end * 0.8 ? 46 : 14 };
@@ -409,6 +529,8 @@ function pose(f: Fighter, clock: number, last: string): Target {
       q.spine = [44, -14, 0]; q.head = [-34, 22, 0]; q.thighL = [-40 - 52 * s, 0, 4]; q.shinL = [62, 0, 0]; q.thighR = [-40 + 52 * s, 0, -4]; q.shinR = [62, 0, 0]; q.y = -0.2;
       return { pose: q, rate: 30 };
     }
+    // looks back over the shoulder and waves the teammate on
+    case 'call': return { pose: { ...IDLE[f.id], ...(f.id === 'patanjali' ? LOTUS : {}), chest: [-4, -30, 0], neck: [0, -18, 0], head: [-4, -20, 0], [f.id === 'gupta' ? 'armL' : 'armR']: [-150, 0, f.id === 'gupta' ? 20 : -20], [f.id === 'gupta' ? 'foreL' : 'foreR']: [-30, 0, 0] }, rate: 20 };
     case 'recover': return { pose: CAST[last]?.[1] ?? PUNCH_R, rate: f.t < 0.25 ? 40 : 16 };
     case 'hit': return { pose: A.hit, rate: 42 };
     case 'stagger': { const q: Pose = { ...A.stagger }; wave(q, 'spine', [0, 0, Math.sin(clock * 9) * 7]); wave(q, 'head', [0, 0, Math.cos(clock * 9) * 10]); return { pose: q, rate: 18 }; }
