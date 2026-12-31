@@ -80,7 +80,7 @@ describe('ultimates', () => {
   for (const id of EVERYBODY) it(`${id} ultimate always does the same total damage`, () => {
     const f = ready(id, 'newton'); f.fighters[0].ult = 100; f.fighters[1].used = ['force', 'field', 'frame']; f.step({ ...N, ult: true }, N);
     const hits = run(f, 420).flatMap((e) => (e.type === 'hit' && e.key === `${id}.ult` ? [e.dmg] : []));
-    expect(hits).toHaveLength(({ curie: 2, noether: 3, bhaskara: 4, patanjali: 8, hawking: 5, ramanujan: 5, ravan: 10, gupta: 4, anmol: 3, akshat: 6, keerti: 5, utkarsh: 8, kushal: 3, abhishek: 5 } as Partial<Record<FighterId, number>>)[id] ?? 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
+    expect(hits).toHaveLength(({ curie: 2, noether: 3, bhaskara: 4, patanjali: 8, hawking: 5, ramanujan: 5, ravan: 10, gupta: 4, akshat: 6, khush: 7, keerti: 6, utkarsh: 8, kushal: 3, abhishek: 5 } as Partial<Record<FighterId, number>>)[id] ?? 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
   });
 });
 

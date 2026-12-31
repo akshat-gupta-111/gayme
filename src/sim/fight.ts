@@ -484,7 +484,7 @@ export class Fight {
     const cd = f.countered;
     this.events.push({ type: 'release', side: f.side, law });
     if (!f.used.includes(law)) f.used.push(law);
-    if ((f.id === 'newton' || f.id === 'kushal') && law === 'force') { this.set(f, 'rush'); f.countered = cd; f.startX = f.x; f.vx = 0; return; }
+    if (f.id === 'newton' && law === 'force') { this.set(f, 'rush'); f.countered = cd; f.startX = f.x; f.vx = 0; return; }
     const base = { owner: f.side, power: f.power, law: cd ? null : law }, s = f.face, at = (m: number) => clamp(o.x, -WALL + m, WALL - m), many = this.mods.boss && f.side === 1 && f.form > 0;
     const shot = (kind: EntityKind, v: number, life = 1.1) => this.add(kind, { ...base, x: f.x + s * 0.7, y: 1.1, vx: s * v, life });
     switch (`${f.id}.${law}` as const) {
@@ -1172,7 +1172,7 @@ export class Fight {
   }
   /** ultimates pierce invulnerability; a guard survives them at a price */
   ultHit(e: Entity, d: Fighter, a: Fighter, share: number, kb = 12, from = a.x): void {
-    this.events.push({ type: 'impact', kind: e.kind, x: e.kind === 'train' || e.kind === 'sea' || e.kind === 'circle' || e.kind === 'motion' || e.kind === 'collar' || e.kind === 'scheme' ? d.x : e.x, owner: e.owner });
+    this.events.push({ type: 'impact', kind: e.kind, x: e.kind === 'train' || e.kind === 'sea' || e.kind === 'circle' || e.kind === 'motion' || e.kind === 'collar' || e.kind === 'kohli' ? d.x : e.x, owner: e.owner });
     d.invuln = 0; const key: LawKey = `${a.id}.ult`, dmg = ULT_DMG * share;
     if (d.state === 'guard') this.hit(d, a, dmg * 2.6, { kb, key, heavy: true, noParry: true, flat: true });
     else this.hit(d, a, dmg, { kb, key, heavy: true, launch: kb > 5 ? 7.5 : 4, from, flat: share < 1 });

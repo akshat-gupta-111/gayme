@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Fight } from '../sim/fight';
-import { isGang } from '../sim/gangData';
+import { isGang, JOKE } from '../sim/gangData';
 import type { FighterId } from '../sim/types';
 import type { Emit, Glsl } from './attacks';
 import type { FighterView } from './fighterView';
@@ -33,6 +33,11 @@ export class GangFx {
       const p = f.fighters[i], v = views[i], w = this.w[i]; if (this.seen[i] !== v) { this.seen[i] = v; w.leg = false; }
       // the leg that is flying is not on him
       if (p.id === 'akshat') { const off = !f.scene && f.entities.some((e) => e.kind === 'leg' && e.owner === i && !e.spent); if (off !== w.leg) { w.leg = off; v.model.bones.thighL.scale.setScalar(off ? 0.02 : 1); } }
+      // carried in two arms, then thrown head first. The root is set afresh every frame
+      if (p.id === 'anmol' && !f.scene) { const e = f.entities.find((q) => q.kind === 'kohli' && q.owner === i && !q.spent), R = v.model.root; if (e && e.t > 0.3) { const fly = e.t >= JOKE.throwAt, k = Math.min(1, (e.t - 0.3) * 9), d = e.amp || 1; R.rotation.set(0, d * (fly ? 0.5 : 0.1), -d * (fly ? 1.5 : 1.4 * k)); R.position.x -= d * 1.15 * k; R.position.y += (fly ? 0.7 : 1.2) * k; if (!fly) R.position.z += 0.2 * k; } }
+      if (p.id === 'akshat' && !f.scene && f.entities.some((e) => e.kind === 'coffee' && e.owner === i && !e.spent)) { const R = v.model.root; R.position.x += Math.sin(clock * 71) * 0.06; R.position.y += Math.abs(Math.sin(clock * 34)) * 0.14; R.rotation.z += Math.sin(clock * 47) * 0.16; }
+      // swallowed: nothing of them is to be seen until they are spat out
+      if (!f.scene && f.entities.some((e) => e.kind === 'gulp' && e.owner !== i && e.hits === 1 && !e.spent)) v.model.root.scale.setScalar(0.001);
       if (!this.group.visible) continue; const up = p.state !== 'down' && p.state !== 'dead', x = v.model.root.position.x, y = v.model.root.position.y; v.model.bones.head.getWorldPosition(this.head); const H = this.head;
       const over = (s: Sign, on: boolean, k: number): void => { s.visible = on; if (on) { s.position.set(H.x, H.y + 0.66 + Math.sin(clock * 5) * 0.05, 0.3); s.rotation.z = Math.sin(clock * 6 + i) * 0.16; s.scale.setScalar(Math.min(1, k * 5)); } };
       over(w.love, up && p.charm > 0, p.charm); over(w.sun, up && p.blind > 0 && p.charm <= 0, p.blind); const pods = up && p.shield > 0 && p.id === 'kushal', holy = up && p.shield > 0 && p.id === 'abhishek'; over(w.pods, pods, p.shield);

@@ -3,7 +3,7 @@ import { SR } from './music';
 import { STRIKE_VOICE, type Material } from './voices';
 
 export type Sound = 'roar' | 'stomp' | 'laugh' | 'clap' | 'whoosh' | 'hit' | 'heavy' | 'block' | 'parry' | 'counter' | 'force' | 'field' | 'frame' | 'ult' | 'boom' | 'jump' | 'ui' | 'nope' | 'ko' | 'win' | 'lose' | 'clash' | 'round' | 'right' | 'wrong' | 'train' | 'freeze' | 'photon' | 'tick' | 'smash' | 'zap' | 'splash' | 'chime' | 'clang' | 'geiger' | 'bees' | 'bell' | 'scene' | 'prism' | 'pendulum' | 'coil' | 'rotor' | 'ray' | 'veil' | 'arrow' | 'lute' | 'needle' | 'turning'
-  | 'burp' | 'fart' | 'coin' | 'reels' | 'pop' | 'squeak' | 'paint' | 'squirt' | 'trumpet' | 'paper' | 'scribble' | 'snore' | 'sob' | 'speech' | 'howl' | 'giggle' | 'fly' | 'bubbles' | 'gloom' | 'iron' | 'aww' | 'slap' | 'sweep' | 'pluck' | 'scooty' | 'crash' | 'song' | 'cash' | 'pods';
+  | 'gulp' | 'shutter' | 'mwah' | 'slurp' | 'amma' | 'burp' | 'fart' | 'coin' | 'reels' | 'pop' | 'squeak' | 'paint' | 'squirt' | 'trumpet' | 'paper' | 'scribble' | 'snore' | 'sob' | 'speech' | 'howl' | 'giggle' | 'fly' | 'bubbles' | 'gloom' | 'iron' | 'aww' | 'slap' | 'sweep' | 'pluck' | 'scooty' | 'crash' | 'song' | 'cash' | 'pods';
 
 /** All sound is synthesised: no downloads. Each place has its own music (music.ts), each character their own blows and breath (voices.ts). */
 type Wave = OscillatorType;
@@ -125,6 +125,14 @@ export class Audio {
       // the gang. Everything a body can do, and a few things it should not
       case 'burp': for (let i = 0; i < 9; i++) T(92 + Math.sin(i * 1.9) * 26, 64, 0.075, 0.5, 'sawtooth', i * 0.055); H(340, 190, 0.55, 0.5, 2.2); T(150, 58, 0.55, 0.3, 'square'); break;
       case 'fart': for (let i = 0; i < 16; i++) { const f = 118 - i * 3 + (i % 3) * 17; T(f, f * 0.8, 0.045, 0.52, 'sawtooth', i * 0.047); H(f * 4, f * 3, 0.03, 0.3, 3, 'bandpass', i * 0.047); } T(190, 420, 0.14, 0.24, 'square', 0.78); break;
+      // a crowd that goes up, a kiss, and off he flies
+      case 'gulp': T(180, 520, 0.28, 0.3, 'triangle'); H(400, 2600, 0.42, 0.7, 1.6, 'bandpass', 0.24); T(520, 90, 0.2, 0.5, 'sine', 0.62); T(140, 60, 0.16, 0.4, 'sine', 0.78); break;
+      // focus, focus, click, and the flash charging again
+      case 'shutter': T(1760, 1760, 0.05, 0.2, 'square'); T(1760, 1760, 0.05, 0.2, 'square', 0.14); H(4200, 1800, 0.04, 0.9, 2, 'bandpass', 0.42); H(2600, 900, 0.05, 0.7, 2, 'bandpass', 0.5); T(1200, 4800, 0.5, 0.06, 'sine', 0.6); break;
+      case 'mwah': H(700, 1500, 1.5, 0.5, 0.5, 'bandpass'); T(520, 330, 0.24, 0.3, 'triangle', 0.48); H(2600, 5200, 0.05, 0.9, 1.4, 'bandpass', 0.74); T(900, 1700, 0.05, 0.3, 'triangle', 0.74); T(300, 1100, 0.32, 0.28, 'sawtooth', 1.02); break;
+      case 'slurp': for (let i = 0; i < 3; i++) H(700 + i * 300, 2600 + i * 500, 0.13, 0.6, 2.4, 'bandpass', i * 0.12); for (let i = 0; i < 9; i++) T(500 + i * 90, 900 + i * 110, 0.05, 0.16, 'square', 0.4 + i * 0.05); break;
+      // two cries, then the rolling pin
+      case 'amma': for (const [i, f] of [620, 780].entries()) T(f, f * 0.72, 0.26, 0.3, 'sawtooth', i * 0.24); for (let i = 0; i < 6; i++) { H(1500, 500, 0.06, 0.8, 0.8, 'bandpass', 0.62 + i * 0.17); T(210, 100, 0.07, 0.42, 'triangle', 0.62 + i * 0.17); } break;
       case 'coin': T(2093, 2093, 0.07, 0.2, 'square'); T(3136, 3130, 0.42, 0.2, 'triangle', 0.07); break;
       case 'reels': for (let i = 0; i < 15; i++) T(700 + (i % 3) * 190, 700, 0.03, 0.15, 'square', i * 0.085); for (const [i, f] of [784, 988, 1175, 1568].entries()) T(f, f, 0.2, 0.2, 'triangle', 1.3 + i * 0.06); break;
       case 'pop': T(320, 1250, 0.07, 0.5); H(2600, 900, 0.04, 0.3, 1.5); break;

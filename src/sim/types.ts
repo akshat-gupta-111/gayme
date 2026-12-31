@@ -100,8 +100,8 @@ export const ENTITY_KINDS = [
   'sine', 'eclipse', 'spin', 'circle', 'wheel', 'pull', 'cycle', 'bees', 'needle', 'smoke', 'marma', 'kit', 'breath', 'om', 'nirodha', 'limbs',
   'chips', 'search', 'loop', 'verbox', 'crescent', 'peak', 'maya', 'heads', 'quake',
   'radiation', 'horizon', 'drag', 'evaporate', 'series', 'taxicab', 'fraction', 'pages',
-  'burp', 'fart', 'coin', 'satta', 'leg', 'bucket', 'cute', 'motion', 'paper', 'foot', 'trunk', 'scheme', 'item', 'nap', 'filament', 'tears',
-  'speech', 'mega', 'tickle', 'housefly', 'bowl', 'gloom', 'dumbbell', 'sunshine', 'helo', 'collar', 'hair', 'broom', 'wet', 'scooty', 'coconut', 'song', 'chacha',
+  'burp', 'fart', 'coin', 'kohli', 'leg', 'coffee', 'cute', 'motion', 'paper', 'fourdin', 'trunk', 'scheme', 'item', 'nap', 'filament', 'amma',
+  'speech', 'mega', 'tickle', 'housefly', 'gulp', 'bowl', 'gloom', 'snap', 'sunshine', 'helo', 'collar', 'hair', 'broom', 'wet', 'scooty', 'coconut', 'song', 'chacha',
 ] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export interface Entity {
@@ -153,7 +153,7 @@ export type GameEvent =
   | { type: 'pulse'; side: Side; n: number; ok: boolean }
   | { type: 'topple'; side: Side }
   /** the gang: a leg comes off, earpods go in, a priest is hit, a scooty has a passenger and meets a pole */
-  | { type: 'oops'; side: Side; what: 'leg' | 'pods' | 'pujari' | 'guilt' | 'scooty' | 'crash' }
+  | { type: 'oops'; side: Side; what: 'leg' | 'pods' | 'pujari' | 'guilt' | 'scooty' | 'crash' | 'laugh' }
   | { type: 'swap'; side: Side; from: number; to: number }
   | { type: 'absorb'; side: Side; x: number; y: number }
   | { type: 'nope'; side: Side; why: 'energy' | 'ult' | 'special' | 'spent' | 'numb' | 'mute' | 'mate' | 'called' }

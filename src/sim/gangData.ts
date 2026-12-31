@@ -11,18 +11,18 @@ const m = (cost: number, windup: number, recover: number, dmg: number): LawMove 
 export const GANG_MOVES: Record<GangId, Record<Law, LawMove>> = {
   anmol: { force: m(28, 0.74, 0.42, 12.5), field: m(35, 0.8, 0.45, 16), frame: m(28, 0.72, 0.35, 7) },
   akshat: { force: m(30, 0.76, 0.4, 19), field: m(35, 0.82, 0.45, 15), frame: m(30, 0.74, 0.35, 6) },
-  khush: { force: m(30, 0.74, 0.42, 5), field: m(35, 0.84, 0.48, 16), frame: m(28, 0.72, 0.3, 7) },
+  khush: { force: m(30, 0.76, 0.42, 14), field: m(35, 0.8, 0.4, 6), frame: m(28, 0.72, 0.3, 7) },
   keerti: { force: m(28, 0.76, 0.43, 12.5), field: m(35, 0.74, 0.42, 11), frame: m(28, 0.72, 0.35, 6) },
   utkarsh: { force: m(28, 0.74, 0.42, 11), field: m(35, 0.84, 0.48, 14), frame: m(28, 0.72, 0.35, 4) },
-  kushal: { force: m(30, 0.76, 0.42, 9.5), field: m(35, 0.84, 0.48, 15), frame: m(34, 0.6, 0.25, 6) },
-  madhav: { force: m(30, 0.78, 0.44, 14), field: m(38, 0.86, 0.5, 11), frame: m(28, 0.74, 0.35, 5) },
+  kushal: { force: m(30, 0.74, 0.46, 18.5), field: m(35, 0.84, 0.48, 15), frame: m(34, 0.6, 0.25, 6) },
+  madhav: { force: m(30, 0.76, 0.42, 17.5), field: m(38, 0.86, 0.5, 11), frame: m(28, 0.74, 0.35, 5) },
   kushagra: { force: m(28, 0.7, 0.38, 16), field: m(35, 0.74, 0.42, 16), frame: m(28, 0.7, 0.33, 7) },
   abhishek: { force: m(28, 0.74, 0.42, 13.5), field: m(35, 0.8, 0.5, 15), frame: m(32, 0.62, 0.25, 6) },
 };
 export const GANG_BRAIN: Record<GangId, { zone: number } & Record<Law, [number, number]>> = {
-  anmol: { zone: 0.45, force: [1, 9], field: [0, 5], frame: [0, 7] }, akshat: { zone: 0.6, force: [2, 9], field: [0, 9], frame: [0, 6] },
+  anmol: { zone: 0.45, force: [1, 9], field: [0, 5], frame: [0, 7] }, akshat: { zone: 0.6, force: [2, 9], field: [0, 6], frame: [0, 6] },
   khush: { zone: 0.4, force: [0, 9], field: [0, 9], frame: [2, 6.6] }, keerti: { zone: 0.6, force: [0, 9], field: [0, 3.4], frame: [0, 7] },
-  utkarsh: { zone: 0.4, force: [0, 9], field: [0, 9], frame: [0, 7] }, kushal: { zone: 0.2, force: [2.5, 9], field: [0, 9], frame: [0, 3.5] },
+  utkarsh: { zone: 0.4, force: [0, 9], field: [0, 9], frame: [0, 7] }, kushal: { zone: 0.2, force: [0, 5], field: [0, 9], frame: [0, 3.5] },
   madhav: { zone: 0.2, force: [0, 9], field: [0, 9], frame: [0, 7] }, kushagra: { zone: 0.4, force: [0, 9], field: [0.5, 5.5], frame: [0, 7] },
   abhishek: { zone: 0.4, force: [0, 9], field: [0, 5], frame: [0, 3.5] },
 };
@@ -46,10 +46,14 @@ export const JOKE = {
   /** the leg he throws was already broken: it costs him a little, and he falls over */ legHurt: 2, legDown: 0.5,
   flip: 1.6, less: 1.6, root: 1.7, tip: 2, charm: 1.7, blind: 2.2, dark: 5,
   /** earpods in, eyes closed. Whoever attacks takes them out again */ pods: 5, podsWalk: 0.55, pujari: 2.4, pujariWalk: 1.15, guilt: 0.75,
-  bucket: 7.4, foot: 0.84, bowl: 0.92, mega: 0.82, sun: 0.95, trunk: 6.8, pull: 8.6,
+  /** four days, and nothing. Whoever is still within `earshot` of the mark laughs for this long */ days: 0.84, laugh: 1.15, earshot: 1.8,
+  /** coffee: how fast he runs, how often he hits, and how far apart */ mad: 6.4, cups: 4, cup: 0.27,
+  /** the lips: when they start to suck, how far that reaches, how hard, and how long somebody stays inside */ suck: 0.28, sip: 5.6, draught: 12, chew: 0.75,
+  /** the photograph: when the flash goes off, and how fast the camera follows */ snap: 0.44, aim: 1.6,
+  bowl: 0.92, mega: 0.82, sun: 0.95, trunk: 6.8, pull: 8.6,
   rings: 3, ringGap: 0.32, ringSpeed: 10.5, ringReach: 5.4, sweeps: [0.3, 0.56, 0.84], items: [3 / 15, 5 / 15, 7 / 15],
-  /** the reels stop one after the other, and each pays twice as much as the one before */ reels: [1 / 7, 2 / 7, 4 / 7], reel: 0.42,
-  stream: 6, tears: 5, notes: 5, buzz: 8, gloom: 3, scooty: 16.5, ride: 0.5, crash: 3,
+  /** held, kissed, thrown: when he leaves the arms, and how fast he flies */ throwAt: 1.05, flight: 25,
+  stream: 6, amma: 6, papers: 7, notes: 5, buzz: 8, gloom: 3, scooty: 16.5, ride: 0.5, crash: 3,
 } as const;
 
 /** what each home ground does, see home.ts */

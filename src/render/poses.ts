@@ -518,7 +518,7 @@ function pose(f: Fighter, clock: number, last: string): Target {
     // the special: wind up, dash in, then play a part in one's own cutscene
     case 'spcast': return { pose: f.id === 'patanjali' ? CAST['patanjali.field'][0] : COIL, rate: 14 };
     case 'spdash': return { pose: f.id === 'patanjali' ? CAST['patanjali.force'][1] : { ...PUNCH_R, spine: [34, 16, 0], y: -0.2 }, rate: 34 };
-    case 'scene': return { pose: CAST[`${f.id}.special`][f.t < 1.4 ? 0 : 1], rate: 7 };
+    case 'scene': { const pose = CAST[`${f.id}.special`][f.t < 1.4 ? 0 : 1]; if (f.id !== 'anmol' || f.t < 1.6) return { pose, rate: 7 }; const q: Pose = { ...pose }, u = Math.sin(clock * 34); wave(q, 'foreR', [u * 24, 0, 0]); wave(q, 'foreL', [-u * 24, 0, 0]); wave(q, 'hips', [0, 0, u * 5]); return { pose: q, rate: 34 }; }
     case 'flex': return flexPose(f.emote, f.t);
     /* ---- the final boss's own moves ---- */
     case 'reach': return f.t < GRIP.windup ? { rate: 12, pose: { ...COIL, hips: [0, 10, 0], spine: [4, 22, 0], chest: [0, 26, 0], head: [6, -36, 0], armR: [18, 0, -64], foreR: [-96, 0, 0], handR: [-40, 0, 0], armL: [-60, 0, 16], foreL: [-40, 0, 0], y: -0.16 } } : { rate: 40, pose: { ...CAST['ravan.throw'][0], spine: [24, -18, 0], armR: [-96, 0, -4], y: -0.16 } };

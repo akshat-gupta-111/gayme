@@ -42,12 +42,12 @@ const VOICE: Partial<Record<LawKey, Sound>> = {
   'gupta.force': 'zap', 'gupta.field': 'chime', 'gupta.frame': 'geiger', 'gupta.ult': 'chime',
   'aryabhata.force': 'arrow', 'aryabhata.field': 'veil', 'aryabhata.frame': 'turning', 'aryabhata.ult': 'clang', 'bhaskara.force': 'clang', 'bhaskara.frame': 'chime', 'bhaskara.ult': 'bees', 'sushruta.force': 'needle', 'sushruta.field': 'veil', 'sushruta.frame': 'needle', 'sushruta.ult': 'clang', 'patanjali.force': 'whoosh', 'patanjali.frame': 'bell', 'patanjali.ult': 'bell',
   'hawking.force': 'ray', 'hawking.field': 'veil', 'hawking.frame': 'rotor', 'hawking.ult': 'geiger', 'ramanujan.force': 'chime', 'ramanujan.field': 'bell', 'ramanujan.frame': 'turning', 'ramanujan.ult': 'chime',
-  'anmol.force': 'burp', 'anmol.field': 'fart', 'anmol.frame': 'coin', 'anmol.ult': 'reels', 'akshat.force': 'pop', 'akshat.field': 'paint', 'akshat.frame': 'squeak', 'akshat.ult': 'squirt', 'khush.force': 'paper', 'khush.field': 'trumpet', 'khush.frame': 'trumpet', 'khush.ult': 'coin', 'keerti.force': 'scribble', 'keerti.field': 'snore', 'keerti.frame': 'ray', 'keerti.ult': 'sob',
-  'utkarsh.force': 'speech', 'utkarsh.field': 'howl', 'utkarsh.frame': 'giggle', 'utkarsh.ult': 'fly', 'kushal.force': 'bubbles', 'kushal.field': 'bubbles', 'kushal.frame': 'pods', 'kushal.ult': 'gloom', 'madhav.force': 'iron', 'madhav.field': 'veil', 'madhav.frame': 'aww', 'madhav.ult': 'slap', 'kushagra.force': 'pluck', 'kushagra.field': 'sweep', 'kushagra.frame': 'squeak', 'kushagra.ult': 'scooty',
+  'anmol.force': 'burp', 'anmol.field': 'fart', 'anmol.frame': 'coin', 'anmol.ult': 'mwah', 'akshat.force': 'pop', 'akshat.field': 'slurp', 'akshat.frame': 'squeak', 'akshat.ult': 'squirt', 'khush.force': 'coin', 'khush.field': 'speech', 'khush.frame': 'trumpet', 'khush.ult': 'paper', 'keerti.force': 'scribble', 'keerti.field': 'snore', 'keerti.frame': 'ray', 'keerti.ult': 'amma',
+  'utkarsh.force': 'speech', 'utkarsh.field': 'howl', 'utkarsh.frame': 'giggle', 'utkarsh.ult': 'fly', 'kushal.force': 'gulp', 'kushal.field': 'bubbles', 'kushal.frame': 'pods', 'kushal.ult': 'gloom', 'madhav.force': 'shutter', 'madhav.field': 'veil', 'madhav.frame': 'aww', 'madhav.ult': 'slap', 'kushagra.force': 'pluck', 'kushagra.field': 'sweep', 'kushagra.frame': 'squeak', 'kushagra.ult': 'scooty',
   'abhishek.force': 'arrow', 'abhishek.field': 'song', 'abhishek.frame': 'bell', 'abhishek.ult': 'cash',
   'ravan.force': 'clang', 'ravan.frame': 'chime', 'ravan.ult': 'bell',
 };
-const LANDS: Partial<Record<string, Sound>> = { bucket: 'paint', foot: 'stomp', mega: 'howl', bowl: 'splash', scooty: 'crash', sunshine: 'chime', scheme: 'heavy', water: 'splash', sea: 'splash', ball: 'clang', lever: 'clang', nobel: 'clang', rotor: 'zap', coil: 'zap', glow: 'geiger', wave: 'chime', smoke: 'chime', om: 'bell', bees: 'hit', horizon: 'boom', taxicab: 'bell', search: 'zap', verbox: 'chime', peak: 'boom', heads: 'bell' };
+const LANDS: Partial<Record<string, Sound>> = { gulp: 'pop', snap: 'chime', kohli: 'smash', amma: 'hit', paper: 'paper', mega: 'howl', bowl: 'splash', scooty: 'crash', sunshine: 'chime', water: 'splash', sea: 'splash', ball: 'clang', lever: 'clang', nobel: 'clang', rotor: 'zap', coil: 'zap', glow: 'geiger', wave: 'chime', smoke: 'chime', om: 'bell', bees: 'hit', horizon: 'boom', taxicab: 'bell', search: 'zap', verbox: 'chime', peak: 'boom', heads: 'bell' };
 
 /** how much each place echoes: open air a little, halls and cities a lot */
 const ROOM: Record<FighterId, number> = { anmol: 0.2, akshat: 0.9, khush: 0.4, keerti: 0.12, utkarsh: 0.7, kushal: 0.75, madhav: 0.15, kushagra: 0.4, abhishek: 0.5, gupta: 0.6, newton: 0.12, einstein: 0.3, galileo: 0.3, raman: 0.1, archimedes: 0.4, curie: 0.6, tesla: 0.7, noether: 1, aryabhata: 0.4, bhaskara: 0.35, sushruta: 0.15, patanjali: 0.75, hawking: 0.65, ramanujan: 0.25, ravan: 0.9 };
@@ -57,7 +57,7 @@ const SKY: readonly Sky[] = ['day', 'sunset', 'night', 'azure', 'radium', 'storm
 /** what Hawking says as he gets up. A joke of this game, not a quotation */
 const SURPRISE = 'Surprise Mother Fu*ker!';
 /** the sound of the last joke */
-const BANG: Partial<Record<FighterId, Sound>> = { anmol: 'hit', akshat: 'paint', khush: 'paper', keerti: 'snore', utkarsh: 'fly', kushal: 'pop', madhav: 'aww', kushagra: 'smash', abhishek: 'song', newton: 'hit', galileo: 'clang', tesla: 'zap', einstein: 'whoosh', curie: 'geiger', archimedes: 'splash', noether: 'heavy', gupta: 'nope', bhaskara: 'bees', patanjali: 'bell', hawking: 'win', ravan: 'laugh', ramanujan: 'whoosh', raman: 'prism' };
+const BANG: Partial<Record<FighterId, Sound>> = { anmol: 'hit', akshat: 'squirt', khush: 'paper', keerti: 'snore', utkarsh: 'fly', kushal: 'pop', madhav: 'aww', kushagra: 'smash', abhishek: 'song', newton: 'hit', galileo: 'clang', tesla: 'zap', einstein: 'whoosh', curie: 'geiger', archimedes: 'splash', noether: 'heavy', gupta: 'nope', bhaskara: 'bees', patanjali: 'bell', hawking: 'win', ravan: 'laugh', ramanujan: 'whoosh', raman: 'prism' };
 
 export class Game {
   readonly save = loadSave();
@@ -592,8 +592,8 @@ export class Game {
       case 'ko': this.focus = false; ui.threat(null); ui.clash(false); this.slow(0.2, 1.25); A.play('ko'); if (e.loser !== me && e.perfect) this.tally.perfect = true;
         ui.announce(e.time ? 'Time' : 'Khatam!', e.perfect ? 'Not even a scratch' : e.time ? `${NAME[f.other(f.fighters[e.loser]).id]} had more health` : `${NAME[f.other(f.fighters[e.loser]).id]} takes the round`, 2100); break;
       case 'oops': {
-        const [a, b] = ({ leg: ['My leg!', 'He really threw it'], pods: ['Can’t hear you', 'Only an ultimate or a special gets through'], pujari: ['Pujari ko maroge?', 'Strike him and feel ashamed'], guilt: ['Shame on you!', 'You hit a priest'], scooty: ['Hop on!', 'No helmet, no brakes'], crash: ['Dhadaam!', 'That pole was always there'] } as const)[e.what];
-        ui.caption(b, a, e.what === 'guilt' ? LAW_COLOR.force : LAW_COLOR.ult, e.side); if (e.what === 'guilt') A.play('wrong', f.fighters[e.side].x); else if (e.what === 'crash') A.play('crash', f.fighters[e.side].x); break;
+        const [a, b] = ({ leg: ['My leg!', 'He really threw it'], pods: ['Can’t hear you', 'Only an ultimate or a special gets through'], pujari: ['Pujari ko maroge?', 'Strike him and feel ashamed'], guilt: ['Shame on you!', 'You hit a priest'], scooty: ['Hop on!', 'No helmet, no brakes'], crash: ['Dhadaam!', 'That pole was always there'], laugh: ['Hahaha! Four days?!', 'Cannot fight, laughing too hard'] } as const)[e.what];
+        ui.caption(b, a, e.what === 'guilt' ? LAW_COLOR.force : LAW_COLOR.ult, e.side); if (e.what === 'guilt') A.play('wrong', f.fighters[e.side].x); else if (e.what === 'crash') A.play('crash', f.fighters[e.side].x); else if (e.what === 'laugh') A.play('giggle', f.fighters[e.side].x); break;
       }
       case 'home': {
         const T = HELPS[f.home.place!], down = HELP[f.home.place!].kind === 'down', c = down ? LAW_COLOR.force : LAW_COLOR.frame;
