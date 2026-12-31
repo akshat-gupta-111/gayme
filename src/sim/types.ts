@@ -1,7 +1,10 @@
 import type { Btn, ComboId } from './combos';
-/** The whole roster, in unlock order. */
-export const ROSTER = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'hawking', 'ramanujan', 'ravan'] as const;
-export type FighterId = (typeof ROSTER)[number];
+import { GANG, type GangId } from './gangData';
+/** Everybody who can be played, in unlock order: the gang, and the final boss. */
+export const ROSTER: readonly FighterId[] = [...GANG, 'ravan'];
+/** The scientists of the first version. Their rules, models and stories still work and are kept to borrow from, but no menu offers them. */
+export const LEGACY = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'hawking', 'ramanujan'] as const;
+export type FighterId = GangId | 'ravan' | (typeof LEGACY)[number];
 export type Law = 'force' | 'field' | 'frame';
 export type Side = 0 | 1;
 
@@ -84,6 +87,8 @@ export interface Fighter {
   emote: number;
   /** seconds without laws, lost in Maya */
   mute: number;
+  /** the gang. Seconds of being in love (walks towards the rival, cannot attack or guard), of having the sun in one's eyes, and of hardly seeing the rival */
+  charm: number; blind: number; dark: number;
   /** buttons of the combo so far, whether its last blow landed, and seconds left to press the next one */
   chain: readonly Btn[]; landed: boolean; link: number;
 }
@@ -95,6 +100,8 @@ export const ENTITY_KINDS = [
   'sine', 'eclipse', 'spin', 'circle', 'wheel', 'pull', 'cycle', 'bees', 'needle', 'smoke', 'marma', 'kit', 'breath', 'om', 'nirodha', 'limbs',
   'chips', 'search', 'loop', 'verbox', 'crescent', 'peak', 'maya', 'heads', 'quake',
   'radiation', 'horizon', 'drag', 'evaporate', 'series', 'taxicab', 'fraction', 'pages',
+  'burp', 'fart', 'coin', 'satta', 'leg', 'bucket', 'cute', 'motion', 'paper', 'foot', 'trunk', 'scheme', 'item', 'nap', 'filament', 'tears',
+  'speech', 'mega', 'tickle', 'housefly', 'bowl', 'gloom', 'dumbbell', 'sunshine', 'helo', 'collar', 'hair', 'broom', 'wet', 'scooty', 'coconut', 'song', 'chacha',
 ] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 export interface Entity {
@@ -145,6 +152,8 @@ export type GameEvent =
   | { type: 'impact'; kind: EntityKind; x: number; owner: Side }
   | { type: 'pulse'; side: Side; n: number; ok: boolean }
   | { type: 'topple'; side: Side }
+  /** the gang: a leg comes off, earpods go in, a priest is hit, a scooty has a passenger and meets a pole */
+  | { type: 'oops'; side: Side; what: 'leg' | 'pods' | 'pujari' | 'guilt' | 'scooty' | 'crash' }
   | { type: 'swap'; side: Side; from: number; to: number }
   | { type: 'absorb'; side: Side; x: number; y: number }
   | { type: 'nope'; side: Side; why: 'energy' | 'ult' | 'special' | 'spent' | 'numb' | 'mute' | 'mate' | 'called' }

@@ -13,7 +13,7 @@ beforeEach(() => box.clear());
 describe('stories', () => {
   it('gives everybody a story of the same length, against each of the others once and the final boss last', () => {
     for (const id of HEROES) {
-      const all = STORIES[id].chapters; expect(all, id).toHaveLength(15); expect(all[14].foe).toBe('ravan'); expect(all.map((c) => c.foe).sort(), id).toEqual(ROSTER.filter((q) => q !== id).sort());
+      const all = STORIES[id].chapters; expect(all, id).toHaveLength(9); expect(all[8].foe).toBe('ravan'); expect(all.map((c) => c.foe).sort(), id).toEqual(ROSTER.filter((q) => q !== id).sort());
       const s = loadSave(); s.hero = id; for (let n = 0; n < all.length; n++) { expect(nextChapter(s, id)).toBe(n); expect(chapterOpen(s, id, n)).toBe(true); if (n + 1 < all.length) expect(chapterOpen(s, id, n + 1)).toBe(false); s.chapters[id] = n + 1; }
       expect(storyDone(s, id)).toBe(true);
     }
@@ -26,23 +26,20 @@ describe('stories', () => {
   it('has no dashes that stand in for a sentence', () => { expect(JSON.stringify(STORIES)).not.toMatch(/—|–| - /); });
 });
 
-const run = (o: Partial<Run> = {}): Run => { const f = new Fight('gupta', 'einstein'); return { me: 'gupta', foe: 'einstein', place: 'newton', sky: 'day', level: 0, duel: true, trial: false, daily: '', chapter: 0, mate: null, tally: { counters: 1, parries: 0, perfect: false }, landed: { 'gupta.force': 2 }, hurt: { force: 3, field: 0, frame: 0 }, at: f.checkpoint(), ...o }; };
+const run = (o: Partial<Run> = {}): Run => { const f = new Fight('akshat', 'khush'); return { me: 'akshat', foe: 'khush', place: 'anmol', sky: 'day', level: 0, duel: true, trial: false, daily: '', chapter: 0, mate: null, tally: { counters: 1, parries: 0, perfect: false }, landed: { 'akshat.force': 2 }, hurt: { force: 3, field: 0, frame: 0 }, at: f.checkpoint(), ...o }; };
 describe('checkpoints', () => {
   it('remember the teammate, and take along only somebody who is on the team', () => {
-    const s = loadSave(); s.hero = 'gupta'; s.unlocked = ['newton', 'curie']; expect(usualMate(s, 'gupta', 'einstein')).toBe('curie'); expect(usualMate(s, 'gupta', 'curie')).toBe('newton'); expect(usualMate(s, 'newton', 'curie')).toBe('gupta');
-    s.mate = 'newton'; expect(usualMate(s, 'gupta', 'einstein')).toBe('newton'); s.mate = 'none'; expect(usualMate(s, 'gupta', 'einstein')).toBeNull(); s.unlocked = []; s.mate = ''; expect(usualMate(s, 'gupta', 'einstein')).toBeNull();
-    s.unlocked = ['newton']; s.run = run({ mate: 'newton' }); store(s); expect(loadSave().run?.mate).toBe('newton'); s.run = run({ mate: 'tesla' }); store(s); expect(loadSave().run?.mate).toBeNull();
+    const s = loadSave(); s.hero = 'akshat'; s.unlocked = ['anmol', 'keerti']; expect(usualMate(s, 'akshat', 'khush')).toBe('keerti'); expect(usualMate(s, 'akshat', 'keerti')).toBe('anmol'); expect(usualMate(s, 'anmol', 'keerti')).toBe('akshat');
+    s.mate = 'anmol'; expect(usualMate(s, 'akshat', 'khush')).toBe('anmol'); s.mate = 'none'; expect(usualMate(s, 'akshat', 'khush')).toBeNull(); s.unlocked = []; s.mate = ''; expect(usualMate(s, 'akshat', 'khush')).toBeNull();
+    s.unlocked = ['anmol']; s.run = run({ mate: 'anmol' }); store(s); expect(loadSave().run?.mate).toBe('anmol'); s.run = run({ mate: 'utkarsh' }); store(s); expect(loadSave().run?.mate).toBeNull();
   });
-  it('open the two new chapters for somebody who had finished a story of thirteen', () => {
-    box.set(KEY, JSON.stringify({ hero: 'gupta', matches: 20, exp: {}, unlocked: ROSTER.filter((q) => !['gupta', 'hawking', 'ramanujan'].includes(q)), chapters: { gupta: 13, newton: 4 } })); const s = loadSave();
-    expect(s.chapters).toEqual({ gupta: 12, newton: 4 }); expect(s.unlocked).toContain('ravan'); s.chapters.gupta = 15; store(s); expect(loadSave().chapters.gupta).toBe(15);
-  });
-  it('come back from the browser exactly as they were', () => { const s = loadSave(); s.hero = 'gupta'; s.run = run(); s.chapters.newton = 2; s.unlocked.push('newton'); store(s); const t = loadSave(); expect(t.run).toEqual(s.run); expect(t.chapters).toEqual({ newton: 2 }); });
+  it('of the scientists do not come along into the new game', () => { box.set(KEY, JSON.stringify({ hero: 'gupta', matches: 20, side: 'newton', unlocked: ['newton', 'ravan'], chapters: { gupta: 13 } })); const s = loadSave(); expect(s.hero).toBe(''); expect(s.side).toBe('akshat'); expect(s.chapters).toEqual({}); expect(s.unlocked).toEqual(['ravan']); });
+  it('come back from the browser exactly as they were', () => { const s = loadSave(); s.hero = 'akshat'; s.run = run(); s.chapters.anmol = 2; s.unlocked.push('anmol'); store(s); const t = loadSave(); expect(t.run).toEqual(s.run); expect(t.chapters).toEqual({ anmol: 2 }); });
   it('are dropped when they are damaged, outdated or not earned', () => {
-    const at = run().at, bad: unknown[] = ['x', 5, [], {}, run({ me: 'nobody' as never }), run({ foe: 'gupta' }), run({ level: 99 }), run({ sky: 'pink' as never }), run({ daily: '2020-1-1' }), run({ me: 'tesla' }), run({ trial: true, me: 'tesla' }),
+    const at = run().at, bad: unknown[] = ['x', 5, [], {}, run({ me: 'nobody' as never }), run({ foe: 'akshat' }), run({ level: 99 }), run({ sky: 'pink' as never }), run({ daily: '2020-1-1' }), run({ me: 'utkarsh' }), run({ trial: true, me: 'utkarsh' }),
       run({ at: { ...at, round: 3 } }), run({ at: { ...at, round: 7 } }), run({ at: { ...at, spirit: [1e9, 0] } }), run({ at: { ...at, who: [{ ...at.who[0], wins: 2 }, at.who[1]] } }), run({ at: null as never })];
-    for (const b of bad) { box.set(KEY, JSON.stringify({ hero: 'gupta', run: b })); expect(loadSave().run, JSON.stringify(b)).toBeNull(); }
-    box.set(KEY, JSON.stringify({ hero: 'gupta', run: run({ daily: today() }) })); expect(loadSave().run?.daily).toBe(today());
+    for (const b of bad) { box.set(KEY, JSON.stringify({ hero: 'akshat', run: b })); expect(loadSave().run, JSON.stringify(b)).toBeNull(); }
+    box.set(KEY, JSON.stringify({ hero: 'akshat', run: run({ daily: today() }) })); expect(loadSave().run?.daily).toBe(today());
   });
   it('carry a fight on as if it had never stopped', () => {
     const press = (t: number, side: number): Input => ({ move: side ? 0 : 1, guard: false, strike: t % 14 === 0 && !side, law: t % 190 === 100 ? 'force' : undefined });

@@ -1,7 +1,9 @@
 import type { FighterId } from '../sim/types';
+import { GANG_STRIKE_TEXT } from './gang';
 
 /** What each character fights with at close range, and why it is theirs. The numbers are in `STRIKES` in tuning.ts. */
 export const STRIKE_TEXT: Record<FighterId, { tool: string; moves: string; real: string }> = {
+  ...GANG_STRIKE_TEXT,
   gupta: { tool: 'One free hand', moves: 'Backhand, push kick and roundhouse. The other hand never leaves the pocket.', real: 'Nothing historical about it. He just finds it comfortable.' },
   newton: { tool: 'A glass prism', moves: 'Prism thrust, prism sweep and a downward cut.', real: 'With prisms he showed around 1666 that white light is a mixture of colours.' },
   einstein: { tool: 'A violin bow', moves: 'A light thrust, an up-bow and a long down-bow. Good reach.', real: 'He learned the violin as a child and played it all his life.' },

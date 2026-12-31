@@ -6,6 +6,7 @@ import type { FighterId, Side } from '../sim/types';
 import { ball, bar, box, cyl, paint, ring, type Geo } from './kit';
 import { MAT as M } from './textures';
 import { celMaterial } from './toon';
+import { GANG_THINGS } from './gangScenes';
 
 /** What helps the owner in each home ground: solid parts, and parts that shine by themselves. See sim/home.ts for the rules. */
 export type Thing = { S: Geo[]; E?: Geo[] };
@@ -13,6 +14,7 @@ export const cup = (pts: [number, number][], c: number, mat: number = 0, seg = 1
 export const apple = (r: number, x = 0, y = 0, z = 0): Geo[] => [paint(new THREE.SphereGeometry(r, 14, 10).scale(1, 0.92, 1).translate(x, y, z), 0xdc3428, M.skin), cyl(r * 0.07, r * 0.09, r * 0.6, x, y + r * 1.1, z, 0x5a3420, M.wood, 5), paint(new THREE.SphereGeometry(r * 0.3, 8, 5).scale(1.4, 0.25, 0.7).translate(x + r * 0.4, y + r * 1.15, z), 0x5aa83a, M.linen)];
 const around = (n: number, f: (a: number, i: number) => Geo[]): Geo[] => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i)).flat();
 const THINGS: Record<FighterId, () => Thing> = {
+  ...GANG_THINGS,
   newton: () => ({ S: [...apple(0.24), ...apple(0.2, 0.42, 0.35, 0.1), ...apple(0.19, -0.4, 0.5, -0.1), ...apple(0.17, 0.12, 0.85, -0.15), ...apple(0.18, -0.2, 1.25, 0.1)] }),
   galileo: () => ({ S: [ball(0.36, 0, 0, 0, 0x3a3f4a, M.iron, 16), ball(0.17, 0.5, 0.02, 0.1, 0x4a4f5a, M.iron, 12)] }),
   tesla: () => { const E: Geo[] = []; let p: [number, number, number] = [0, 0, 0]; for (let i = 1; i <= 11; i++) { const q: [number, number, number] = [i === 11 ? 0.6 : Math.sin(i * 2.4) * 0.34, i * 0.85, Math.cos(i * 1.7) * 0.12]; E.push(bar(p, q, 0.07 - i * 0.002, 0xe8dcff, 0, 5)); if (i % 3 === 1) E.push(bar(q, [q[0] + (i % 2 ? 0.8 : -0.8), q[1] - 0.7, 0], 0.03, 0xb48aff, 0, 4)); p = q; } return { S: [], E }; },

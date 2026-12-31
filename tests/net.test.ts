@@ -18,7 +18,7 @@ describe('protocol', () => {
   });
   it('drops anything malformed', () => {
     for (const s of ['', '{', 'null', '7', '{"t":"pick","id":"hooke"}', '{"t":"mate","id":"hooke"}', '{"t":"in","m":1,"n":-1,"v":[],"a":0,"f":0,"d":0}', '{"t":"in","m":1,"n":1,"v":[99999],"a":0,"f":0,"d":0}', '{"t":"in","m":1,"n":1,"v":5,"a":0,"f":0,"d":0}', `{"t":"in","m":1,"n":1,"v":[${Array(61).fill(1)}],"a":0,"f":0,"d":0}`, '{"t":"start","m":1}', '{"t":"nope"}']) expect(parse(s)).toBeNull();
-    expect(parse('{"t":"pick","id":"curie"}')).toEqual({ t: 'pick', id: 'curie' });
+    expect(parse('{"t":"pick","id":"keerti"}')).toEqual({ t: 'pick', id: 'keerti' });
   });
   it('has its own cosine that matches the real one', () => { for (let x = -40; x < 40; x += 0.0137) { expect(cos(x)).toBeCloseTo(Math.cos(x), 12); expect(sin(x)).toBeCloseTo(Math.sin(x), 12); } });
 });
@@ -35,7 +35,7 @@ describe('going back in time', () => {
       }
   });
   /** one side of a match whose other side is written by the test */
-  const solo = (delay = 1) => { const f = new Fight('newton', 'einstein'), sent: Controls[] = [], r = new Rollback(0, delay, (c) => sent.push(c), () => {}); return { f, r, sent, hear: (n: number, v: Input[]) => r.receive({ n, v: v.map(pack), a: 0, f: n + v.length, d: 0 }) }; };
+  const solo = (delay = 1) => { const f = new Fight('anmol', 'khush'), sent: Controls[] = [], r = new Rollback(0, delay, (c) => sent.push(c), () => {}); return { f, r, sent, hear: (n: number, v: Input[]) => r.receive({ n, v: v.map(pack), a: 0, f: n + v.length, d: 0 }) }; };
   it('goes on without the other player for a moment, then waits', () => { const { f, r } = solo(), h = hooks(() => N); for (let i = 0; i < WINDOW; i++) expect(r.frame(f, h)).toBe(true); expect(r.frame(f, h)).toBe(false); expect(f.tick).toBe(WINDOW); });
   it('our own button acts after one tick, however long the line is', () => {
     const { f, r, hear } = solo(); let press = false; const h = hooks(() => ({ ...N, strike: press })); for (let i = 0; i < 125; i++) { hear(i, [N]); r.frame(f, h); } expect(f.phase).toBe('fight');
@@ -44,7 +44,7 @@ describe('going back in time', () => {
   it('a late button of the other player lands where it belongs, and is told once', () => {
     const { f, r, hear } = solo(), seen: GameEvent[] = [], h = hooks(() => N, seen); for (let i = 0; i < 130; i++) { hear(i, [N]); r.frame(f, h); } for (let i = 0; i < 6; i++) r.frame(f, h); expect(f.fighters[1].state).toBe('idle');
     hear(130, [{ ...N, jump: true }, N, N, N, N, N, N]); r.frame(f, h); expect(r.corrections).toBe(1); expect(f.fighters[1].y).toBeGreaterThan(0.2); for (let i = 137; i < 150; i++) { hear(i, [N]); r.frame(f, h); } expect(told(seen, 'jump')).toHaveLength(1);
-    const g = new Fight('newton', 'einstein'); for (let i = 0; i < f.tick; i++) g.step(N, i === 130 ? { ...N, jump: true } : N); expect(checksum(f)).toBe(checksum(g));
+    const g = new Fight('anmol', 'khush'); for (let i = 0; i < f.tick; i++) g.step(N, i === 130 ? { ...N, jump: true } : N); expect(checksum(f)).toBe(checksum(g));
   });
   it('sends controls again until they have arrived', () => { const { f, r, sent } = solo(), h = hooks(() => N); for (let i = 0; i < 5; i++) r.frame(f, h); expect(sent.at(-1)).toMatchObject({ n: 0, a: 0 }); expect(sent.at(-1)!.v).toHaveLength(6); r.receive({ n: 0, v: [], a: 4, f: 0, d: 0 }); r.frame(f, h); expect(sent.at(-1)!.n).toBe(4); });
   it('the player who is ahead slows down', () => { const { f, r, hear } = solo(), h = hooks(() => N); for (let i = 0; i < 60; i++) { hear(i, [N]); if (i) r.frame(f, h); } const even = r.pace; r.receive({ n: 60, v: [], a: 0, f: 40, d: -18 }); for (let i = 0; i < 20; i++) r.receive({ n: 60, v: [], a: 0, f: 40, d: -18 }); expect(r.pace).toBeLessThan(even); expect(r.pace).toBeGreaterThanOrEqual(0.94); });
@@ -52,7 +52,7 @@ describe('going back in time', () => {
 });
 
 /** two browsers and a line between them: late but in order, except for fast messages, which may also overtake each other or get lost */
-function table(a: FighterId = 'newton', b: FighterId = 'einstein', lag = () => 2, lose = () => false) {
+function table(a: FighterId = 'anmol', b: FighterId = 'khush', lag = () => 2, lose = () => false) {
   let now = 0; const loose: { at: number; run(): void }[][] = [[], []], post: { at: number; run(): void }[][] = [[], []], wires: Wire[] = [], log: string[][] = [[], []], starts: Start[][] = [[], []], loaded = [false, false];
   const players = ([a, b] as const).map((id, i) => {
     const hooks: VersusHooks = { change() {}, select: (w) => log[i].push(`select:${w}`), start: (s) => { starts[i].push(s); loaded[i] = false; void players[i].whenLoaded().then(() => { loaded[i] = true; }); }, gone: (w) => log[i].push(`gone:${w}`), refused() {} };
@@ -69,26 +69,26 @@ function table(a: FighterId = 'newton', b: FighterId = 'einstein', lag = () => 2
 
 describe('two-player session', () => {
   it('shares picks, and starts only when both are ready', async () => {
-    const t = table('curie', 'tesla'), [p, q] = t.players; await t.settle(); expect(p.picks).toEqual(['curie', 'tesla']); expect(q.picks).toEqual(['curie', 'tesla']);
-    p.setReady(true); await t.settle(); expect(t.starts[0].length).toBe(0); p.pick('raman'); expect(p.picks[0]).toBe('curie');
+    const t = table('keerti', 'utkarsh'), [p, q] = t.players; await t.settle(); expect(p.picks).toEqual(['keerti', 'utkarsh']); expect(q.picks).toEqual(['keerti', 'utkarsh']);
+    p.setReady(true); await t.settle(); expect(t.starts[0].length).toBe(0); p.pick('kushagra'); expect(p.picks[0]).toBe('keerti');
     q.setReady(true); await t.settle(); p.confirm(); await t.settle(); expect(t.starts[0]).toEqual(t.starts[1]); expect(t.loaded).toEqual([true, true]); expect(p.phase).toBe('fight');
   });
 
   it('agrees on both teammates, and nobody brings themselves', async () => {
-    const t = table('curie', 'tesla'), [p, q] = t.players; await t.settle(); p.mate('hawking'); q.mate('tesla'); await t.settle(); expect(p.mates).toEqual(['hawking', '']); expect(q.mates).toEqual(['hawking', '']);
-    q.mate('ramanujan'); q.pick('ramanujan'); await t.settle(); expect(p.mates).toEqual(['hawking', '']); q.mate('newton'); await t.settle();
-    for (const x of t.players) x.setReady(true); await t.settle(); p.confirm(); await t.settle(); for (const s of t.starts) expect([s[0].c, s[0].d]).toEqual(['hawking', 'newton']);
+    const t = table('keerti', 'utkarsh'), [p, q] = t.players; await t.settle(); p.mate('madhav'); q.mate('utkarsh'); await t.settle(); expect(p.mates).toEqual(['madhav', '']); expect(q.mates).toEqual(['madhav', '']);
+    q.mate('kushagra'); q.pick('kushagra'); await t.settle(); expect(p.mates).toEqual(['madhav', '']); q.mate('anmol'); await t.settle();
+    for (const x of t.players) x.setReady(true); await t.settle(); p.confirm(); await t.settle(); for (const s of t.starts) expect([s[0].c, s[0].d]).toEqual(['madhav', 'anmol']);
   });
   it('lets only the host choose the location, while the other player watches', async () => {
-    const t = table('curie', 'tesla'), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle();
-    expect([p.phase, q.phase, p.place, q.place]).toEqual(['place', 'place', 'tesla', 'tesla']); p.setPlace('raman'); await t.settle(); expect(q.place).toBe('raman');
-    q.setPlace('newton'); q.confirm(); await t.settle(); expect([p.place, q.place, t.starts[0].length]).toEqual(['raman', 'raman', 0]);
-    p.confirm(); await t.settle(); expect(t.starts.map((s) => s[0].place)).toEqual(['raman', 'raman']);
+    const t = table('keerti', 'utkarsh'), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle();
+    expect([p.phase, q.phase, p.place, q.place]).toEqual(['place', 'place', 'utkarsh', 'utkarsh']); p.setPlace('kushagra'); await t.settle(); expect(q.place).toBe('kushagra');
+    q.setPlace('anmol'); q.confirm(); await t.settle(); expect([p.place, q.place, t.starts[0].length]).toEqual(['kushagra', 'kushagra', 0]);
+    p.confirm(); await t.settle(); expect(t.starts.map((s) => s[0].place)).toEqual(['kushagra', 'kushagra']);
   });
   it('goes back to the scientists when either player asks, even as the host moves on', async () => {
     for (const who of [0, 1]) {
-      const t = table(), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle(); p.setPlace('curie'); t.players[who].setReady(false); await t.settle();
-      expect([p.phase, q.phase]).toEqual(['select', 'select']); expect(p.ready).toEqual(q.ready); t.players[who].pick('raman'); t.players[who].setReady(true); await t.settle(); expect([p.phase, q.phase, q.place]).toEqual(['place', 'place', 'curie']); expect(p.picks).toEqual(q.picks);
+      const t = table(), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle(); p.setPlace('keerti'); t.players[who].setReady(false); await t.settle();
+      expect([p.phase, q.phase]).toEqual(['select', 'select']); expect(p.ready).toEqual(q.ready); t.players[who].pick('kushagra'); t.players[who].setReady(true); await t.settle(); expect([p.phase, q.phase, q.place]).toEqual(['place', 'place', 'keerti']); expect(p.picks).toEqual(q.picks);
     }
     const t = table(), [p, q] = t.players; await t.settle(); q.setReady(true); await t.settle(); q.setReady(false); p.setReady(true); await t.settle(); expect([p.phase, q.phase]).toEqual(['select', 'select']); expect(p.ready).toEqual(q.ready);
   });
@@ -109,19 +109,19 @@ describe('two-player session', () => {
     // what decides the match is told to both players, once and in the same order; and hardly anybody ever waits
     const big = ['round', 'fight', 'ko', 'over', 'scene', 'sceneEnd', 'clash', 'clashEnd'] as const; expect(told(m.seen[1], ...big)).toEqual(told(m.seen[0], ...big)); expect(told(m.seen[0], 'over')).toHaveLength(1); expect(m.fixes[0]).toBeGreaterThan(5); expect(m.stalls).toBeLessThan(0.02);
   }, 20000);
-  it('stays identical when one computer is slower, and the faster one adapts', async () => { const m = await play('curie', 'tesla', 40, () => 4, () => false, 0.97); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.t.log.flat().includes('select:desync')).toBe(false); expect(m.stalls).toBeLessThan(0.02); }, 20000);
-  it('runs without waiting between two continents', async () => { const r = seeded(6), m = await play('tesla', 'curie', 42, () => 9 + Math.floor(r() * 3), () => r() < 0.03); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.stalls).toBeLessThan(0.002); }, 20000);
-  it('still finishes on a terrible line, by waiting', async () => { const r = seeded(4), m = await play('newton', 'raman', 41, () => 8 + Math.floor(r() * 10), () => r() < 0.3); expect(m.fights.map((f) => f.phase)).toEqual(['over', 'over']); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.stalls).toBeGreaterThan(0); }, 20000);
+  it('stays identical when one computer is slower, and the faster one adapts', async () => { const m = await play('keerti', 'utkarsh', 40, () => 4, () => false, 0.97); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.t.log.flat().includes('select:desync')).toBe(false); expect(m.stalls).toBeLessThan(0.02); }, 20000);
+  it('runs without waiting between two continents', async () => { const r = seeded(6), m = await play('utkarsh', 'keerti', 42, () => 9 + Math.floor(r() * 3), () => r() < 0.03); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.stalls).toBeLessThan(0.002); }, 20000);
+  it('still finishes on a terrible line, by waiting', async () => { const r = seeded(4), m = await play('anmol', 'kushagra', 41, () => 8 + Math.floor(r() * 10), () => r() < 0.3); expect(m.fights.map((f) => f.phase)).toEqual(['over', 'over']); expect(m.fights[1].winner).toBe(m.fights[0].winner); expect(m.stalls).toBeGreaterThan(0); }, 20000);
 
   it('notices when the two fights disagree', async () => {
-    const t = table(); await t.settle(); for (const p of t.players) p.setReady(true); await t.settle(); t.players[0].confirm(); await t.settle(); const fights = [new Fight('newton', 'einstein'), new Fight('newton', 'einstein')], h = hooks(() => N); fights[1].fighters[0].hp = 50;
+    const t = table(); await t.settle(); for (const p of t.players) p.setReady(true); await t.settle(); t.players[0].confirm(); await t.settle(); const fights = [new Fight('anmol', 'khush'), new Fight('anmol', 'khush')], h = hooks(() => N); fights[1].fighters[0].hp = 50;
     for (let n = 0; n < 200; n++) { t.players.forEach((p, k) => p.frame(fights[k], h)); t.pump(); }
     expect(t.players.map((p) => p.phase)).toEqual(['select', 'select']); expect(t.log.flat()).toContain('select:desync');
   });
   it('needs both players for a rematch, and stays in the same place', async () => {
-    const t = table(), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle(); p.setPlace('curie'); p.confirm(); await t.settle(); p.finish(0); q.rematch(); // q is still in its last tick: ignored
+    const t = table(), [p, q] = t.players; await t.settle(); for (const x of t.players) x.setReady(true); await t.settle(); p.setPlace('keerti'); p.confirm(); await t.settle(); p.finish(0); q.rematch(); // q is still in its last tick: ignored
     p.rematch(); await t.settle(); q.finish(0); q.catchUp(); expect(t.starts[0].length).toBe(1); q.rematch(); await t.settle();
-    expect(t.starts.map((s) => s.length)).toEqual([2, 2]); expect(t.starts.flat().map((s) => s.place)).toEqual(Array(4).fill('curie')); expect(p.score).toEqual([1, 0]);
+    expect(t.starts.map((s) => s.length)).toEqual([2, 2]); expect(t.starts.flat().map((s) => s.place)).toEqual(Array(4).fill('keerti')); expect(p.score).toEqual([1, 0]);
   });
   it('returns to the lobby when the connection drops', async () => { const t = table(); await t.settle(); t.wires[0].onclose!(); expect(t.log[0]).toContain('gone:lost'); expect(t.players[0].phase).toBe('lobby'); });
 });

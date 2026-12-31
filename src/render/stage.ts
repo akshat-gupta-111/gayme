@@ -17,6 +17,9 @@ import { Mantra, SHOW } from '../boss/body';
 import { Finisher, GAG_START } from './finisher';
 import { Helper } from './helper';
 import { Cutscene } from './cutscene';
+import { moreToCome } from '../sim/gang';
+import { GangFx } from './gangFx';
+import { filmVictim } from './gangScenes';
 import { GuptaKit } from './gupta';
 import { Arms } from './arms';
 import { Post } from './post';
@@ -29,13 +32,13 @@ const LAW_HUE: Record<Law, number[]> = { force: FIRE, field: VIOLET, frame: CYAN
 /** colour of the ground ring each landing leaves behind */
 /** nothing important is happening: a good moment to change the picture quality */
 const CALM: ReadonlySet<State> = new Set(['idle', 'move', 'guard', 'win', 'dead']);
-const GLOW: Partial<Record<EntityKind, number>> = { search: 0x4ab8ff, singularity: 0xa66bff, water: 0x6ad8ff, sea: 0x4aa8ff, wave: 0xff7ac8, glow: 0x6af07a, rotor: 0xa88aff, coil: 0xc8b8ff, burst: 0xffcf5a, symmetry: 0xffe08a, nobel: 0xffd24a, mirrors: 0xffc04a, eclipse: 0x7a96ff, circle: 0x7a96ff, pull: 0xffa53a, bees: 0xffc22a, smoke: 0x84e8a4, kit: 0x84e8a4, om: 0xffc44a, limbs: 0xffc44a, peak: 0xffb050, heads: 0xff5a2a, maya: 0xffa050, quake: 0xff8a3a, radiation: 0xffa050, horizon: 0xc58bff, drag: 0xc58bff, evaporate: 0xc58bff, series: 0xff6a8c, taxicab: 0xffc45a, fraction: 0xff8aa0, pages: 0xff8aa0 };
+const GLOW: Partial<Record<EntityKind, number>> = { search: 0x4ab8ff, singularity: 0xa66bff, foot: 0x9ab8ff, mega: 0xffc04a, bowl: 0x6ac8ff, sunshine: 0xffe05a, bucket: 0xff6ad0, scooty: 0xffa04a, scheme: 0xffd04a, water: 0x6ad8ff, sea: 0x4aa8ff, wave: 0xff7ac8, glow: 0x6af07a, rotor: 0xa88aff, coil: 0xc8b8ff, burst: 0xffcf5a, symmetry: 0xffe08a, nobel: 0xffd24a, mirrors: 0xffc04a, eclipse: 0x7a96ff, circle: 0x7a96ff, pull: 0xffa53a, bees: 0xffc22a, smoke: 0x84e8a4, kit: 0x84e8a4, om: 0xffc44a, limbs: 0xffc44a, peak: 0xffb050, heads: 0xff5a2a, maya: 0xffa050, quake: 0xff8a3a, radiation: 0xffa050, horizon: 0xc58bff, drag: 0xc58bff, evaporate: 0xc58bff, series: 0xff6a8c, taxicab: 0xffc45a, fraction: 0xff8aa0, pages: 0xff8aa0 };
 
 /** Owns the renderer, camera and everything visible. Reads the sim, never writes to it. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
-  private arena: Arena; private vfx: Vfx; private film: Cutscene; private entrance: Entrance; private mantra: Mantra; private helper: Helper; readonly finisher: Finisher; /** seconds into the final boss's arrival, or null */ entering: number | null = null; private filming = false; private kit = new GuptaKit(); private arms!: Arms; private glow = 0; private models = new Map<FighterId, FighterModel[]>(); private warm = new Map<FighterId, number>();
+  private arena: Arena; private vfx: Vfx; private film: Cutscene; private entrance: Entrance; private mantra: Mantra; private helper: Helper; private gang: GangFx; readonly finisher: Finisher; /** seconds into the final boss's arrival, or null */ entering: number | null = null; private filming = false; private kit = new GuptaKit(); private arms!: Arms; private glow = 0; private models = new Map<FighterId, FighterModel[]>(); private warm = new Map<FighterId, number>();
   private views: FighterView[] = [];
   /** the teammates, out of sight until they are called; `out` is the time left to get away after a blocked blow */
   private mates: ({ v: FighterView; p: Fighter; out: number } | null)[] = [null, null];
@@ -55,7 +58,7 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     const gl = this.renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info'); this.gov = new Governor(String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
     const sm = this.renderer.shadowMap; sm.enabled = true; sm.type = THREE.PCFShadowMap; sm.autoUpdate = false;
-    this.arena = new Arena(this.scene, this.mirror); this.vfx = new Vfx(this.scene, this.bodies); this.film = new Cutscene(this.scene, glsl, this.vfx.emit); this.entrance = new Entrance(this.scene, glsl, this.vfx.emit); this.mantra = new Mantra(this.scene); this.helper = new Helper(this.scene); this.finisher = new Finisher(this.scene, this.vfx.emit);
+    this.arena = new Arena(this.scene, this.mirror); this.vfx = new Vfx(this.scene, this.bodies); this.film = new Cutscene(this.scene, glsl, this.vfx.emit); this.entrance = new Entrance(this.scene, glsl, this.vfx.emit); this.mantra = new Mantra(this.scene); this.helper = new Helper(this.scene); this.gang = new GangFx(this.scene, glsl, this.vfx.emit); this.finisher = new Finisher(this.scene, this.vfx.emit);
     this.bodies.onBreak = (x, y) => { this.vfx.dust(x, 9, 4, y); this.vfx.sparks(x, y, 8, 6, [0xe0a060, 0xb87838, 0xffe0a8]); this.onSmash(); };
     const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.overlay = new THREE.Mesh(tri, new THREE.ShaderMaterial({
@@ -107,7 +110,7 @@ export class Stage {
     this.invert.visible = this.overlay.visible = true; this.arena.dim = 0.5;
     const tex = this.vfx.prewarm(ids, () => this.draw(), (['force', 'field', 'frame', 'ult', 'special'] as const).flatMap((l) => ids.map((id): [string, string] => [LAWS[`${id}.${l}`].formula, LAW_COLOR[l]])).concat(comboFormulas(ids)));
     this.arms.prewarm(ids, (id) => this.models.get(id)![0], () => this.draw()); this.film.prewarm(ids, () => this.draw()); if (ids.includes('ravan')) { this.entrance.prewarm(() => this.draw()); this.mantra.prewarm(() => this.draw()); } if (ids.includes('gupta')) this.kit.prewarm(this.models.get('gupta')![0], () => this.draw());
-    this.helper.prewarm(this.arena.home, () => this.draw()); tex.push(...this.finisher.prewarm(ids, () => this.draw()));
+    this.helper.prewarm(this.arena.home, () => this.draw()); tex.push(...this.finisher.prewarm(ids, () => this.draw()), ...this.gang.prewarm(ids, () => this.draw()));
     if (!this.reduced) for (const w of ['KRAK!', 'BAM!', 'WHAM!']) for (const c of ['#ff5a36', LAW_COLOR.force, LAW_COLOR.field, LAW_COLOR.frame]) tex.push(this.vfx.lettering(w, c));
     if (!this.reduced) tex.push(this.vfx.lettering('BOOM!', LAW_COLOR.ult), this.vfx.lettering('BOOM!', LAW_COLOR.special));
     for (const t of tex) this.renderer.initTexture(t);
@@ -182,7 +185,7 @@ export class Stage {
       case 'ultfire': this.lines = 1; break;
       case 'counter': { const p = f.fighters[e.side], o = f.other(p); this.inv = 0.07; this.lines = 1.1; v.ring(o.x, 1.2, 3.4, new THREE.Color(LAW_COLOR[e.law]).getHex(), { face: true, life: 0.5 }); v.sparks(o.x, 1.4, 26, 11, LAW_HUE[e.law]); break; }
       case 'hit': {
-        this.views[e.side]?.impact(e.heavy, e.dmg, e.dir, f.fighters[e.side].face); const ult = /\.(ult|special)$/.test(e.key);
+        this.views[e.side]?.impact(e.heavy, e.dmg, e.dir, f.fighters[e.side].face); const ult = /\.(ult|special)$/.test(e.key) && !moreToCome(f, e.by, e.key);
         v.star(e.x, e.y, ult ? 3.2 : e.heavy ? 2 : 1.1, HUES[f.fighters[e.by].id][1], e.dir);
         if (e.heavy) this.arena.gust(e.x, ult ? 1 : 0.6); if (e.heavy) this.bodies.blast(e.x, 0.9, 3 + e.dmg * 0.34, ult ? 8 : 5);
         v.sparks(e.x, e.y, e.heavy ? 24 : 9, e.heavy ? 11 : 6.5, HUES[f.fighters[e.by].id], e.dir); v.ring(e.x, e.y, e.heavy ? 2.1 : 1, 0xffffff, { face: true, life: 0.24 });
@@ -198,7 +201,7 @@ export class Stage {
       case 'wall': v.dust(e.x, 14, 6, 1); v.debrisBurst(e.x, 10, 6, -Math.sign(e.x)); this.bodies.blast(e.x - Math.sign(e.x) * 0.6, 1, 13, 4); break;
       case 'land': if (e.v > 3) { this.views[e.side]?.land(e.v); v.dust(f.fighters[e.side].x, 6, 2.6); } break;
       case 'impact': {
-        const big = BIG.has(e.kind), soft = e.kind === 'glow' || e.kind === 'wave' || e.kind === 'smoke' || e.kind === 'om', hue = GLOW[e.kind] ?? 0xffb050; this.arena.gust(e.x, big ? 1 : 0.5); this.bodies.blast(e.x, 0.3, big ? 22 : soft ? 6 : 13, big ? 10 : 6.5);
+        const big = BIG.has(e.kind) && !moreToCome(f, e.owner, '.ult'), soft = e.kind === 'glow' || e.kind === 'wave' || e.kind === 'smoke' || e.kind === 'om', hue = GLOW[e.kind] ?? 0xffb050; this.arena.gust(e.x, big ? 1 : 0.5); this.bodies.blast(e.x, 0.3, big ? 22 : soft ? 6 : 13, big ? 10 : 6.5);
         if (!soft) { v.crack(e.x, big ? 6 : 4); v.debrisBurst(e.x, big ? 30 : 16, big ? 10 : 7.5); } v.dust(e.x, big ? 26 : soft ? 6 : 16, big ? 9 : 6);
         v.ring(e.x, 0, big ? 7 : 3.4, hue, { life: 0.55 }); if (e.kind === 'annihilate' || e.kind === 'coil' || e.kind === 'mirrors') this.punch(0xffffff, 0.9); if (e.kind === 'singularity') v.sparks(e.x, 1.2, 26, 12, VIOLET);
         if (e.kind === 'nobel' || e.kind === 'symmetry') { this.punch(hue, 0.35); v.ring(e.x, 1.2, 5, hue, { face: true, life: 0.45 }); v.sparks(e.x, 1.4, 22, 12, HUES[f.fighters[e.owner].id]); }
@@ -240,7 +243,9 @@ export class Stage {
     });
     if (this.slip) { const k = Math.exp(-realMs / 45); for (let i = 0; i < 4; i++) this.slip[i] *= k; }
     this.company(f, dt, c, held);
+    if (f.scene && f.scene.t > 0) { const o = f.scene.side ? 0 : 1; filmVictim(f.scene.who, f.scene.t, c, f.fighters[f.scene.side].x <= f.fighters[o].x ? 1 : -1, this.views[o].model.root); }
     detail.uClock.value = c; if (f.fighters.some((p) => p.id === 'gupta' || p.mate === 'gupta')) this.kit.update(f, this.views, f.scene ? (f.scene.mate ? this.mates[f.scene.side]?.v : this.views[f.scene.side]) : undefined, c, dt, this.blow);
+    this.gang.update(f, this.views, c, dt, !!this.playing || this.entering !== null);
     if (this.playing) this.arms.clear(); else this.arms.update(f, this.views, dt);
     if (f.clash && dt > 0) this.beams(f);
     if (dt > 0) spiritFlames(v, f);

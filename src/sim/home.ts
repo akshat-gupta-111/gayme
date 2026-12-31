@@ -1,6 +1,7 @@
 import type { Fight } from './fight';
 import type { Fighter, FighterId, Side } from './types';
 import { DT, HOME, WALL } from './tuning';
+import { GANG_HELP } from './gangData';
 
 /**
  * Home advantage. Something in every home ground takes the side of whoever lives there. There are two kinds:
@@ -12,6 +13,7 @@ import { DT, HOME, WALL } from './tuning';
 export type Gift = 'heal' | 'energy' | 'ult' | 'slow';
 export type Help = { kind: 'down' } | { kind: 'spot'; gift: Gift };
 export const HELP: Record<FighterId, Help> = {
+  ...GANG_HELP,
   newton: { kind: 'down' }, galileo: { kind: 'down' }, tesla: { kind: 'down' }, archimedes: { kind: 'down' }, raman: { kind: 'down' }, hawking: { kind: 'down' },
   gupta: { kind: 'spot', gift: 'energy' }, curie: { kind: 'spot', gift: 'energy' }, ravan: { kind: 'spot', gift: 'energy' },
   noether: { kind: 'spot', gift: 'heal' }, sushruta: { kind: 'spot', gift: 'heal' },

@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import type { Fight } from '../sim/fight';
 import type { EntityKind, Fighter, GameEvent, Side } from '../sim/types';
 import { FORM, INTRO, WALL } from '../sim/tuning';
+import { moreToCome } from '../sim/gang';
+import { isGang } from '../sim/gangData';
+import { GANG_BIG } from './gangAttacks';
 
 /** One framing. Every field is absolute; the director blends it over the gameplay camera by `w`. */
 interface Frame { px: number; py: number; pz: number; lx: number; ly: number; lz: number; fov: number; roll: number; w: number }
 type Shot = { life: number; letterbox: boolean; frame: (u: number, t: number) => Partial<Frame> };
 const BASE_FOV = 34;
 /** ultimates: everything that should shake the whole room */
-export const BIG: ReadonlySet<EntityKind> = new Set<EntityKind>(['train', 'annihilate', 'moons', 'sea', 'mirrors', 'nobel', 'coil', 'symmetry', 'circle', 'bees', 'kit', 'limbs', 'evaporate', 'pages', 'heads']);
+export const BIG: ReadonlySet<EntityKind> = new Set<EntityKind>([...GANG_BIG, 'train', 'annihilate', 'moons', 'sea', 'mirrors', 'nobel', 'coil', 'symmetry', 'circle', 'bees', 'kit', 'limbs', 'evaporate', 'pages', 'heads']);
 const ease = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const out3 = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
 const bump = (u: number, a: number, b: number) => ease(u / a) * (1 - ease((u - b) / (1 - b)));
@@ -52,9 +55,9 @@ export class Director {
       case 'specialcast': this.play(this.eyes(F[e.side], e.side, P)); break;
       case 'sceneEnd': this.reset(); break;
       case 'ultcast': this.play(this.eyes(F[e.side], e.side, P), this.hero(F[e.side], P)); break;
-      case 'ultfire': { const p = F[e.side], o = f.other(p); this.play(p.id === 'newton' || p.id === 'raman' || p.id === 'aryabhata' ? this.onTheTracks(p, o, f, P) : p.id === 'einstein' ? this.fallingSun(o, f, P) : p.id === 'archimedes' || p.id === 'tesla' || p.id === 'sushruta' ? this.heavens(o, P) : p.id === 'gupta' ? this.orbit(p, P, 0.6) : this.orbit(o, P, p.id === 'noether' ? 1.45 : p.id === 'curie' ? 1.25 : 0.95)); break; }
+      case 'ultfire': { const p = F[e.side], o = f.other(p); this.play(isGang(p.id) ? this.sketch(p, o, P) : p.id === 'newton' || p.id === 'raman' || p.id === 'aryabhata' ? this.onTheTracks(p, o, f, P) : p.id === 'einstein' ? this.fallingSun(o, f, P) : p.id === 'archimedes' || p.id === 'tesla' || p.id === 'sushruta' ? this.heavens(o, P) : p.id === 'gupta' ? this.orbit(p, P, 0.6) : this.orbit(o, P, p.id === 'noether' ? 1.45 : p.id === 'curie' ? 1.25 : 0.95)); break; }
       case 'hit': {
-        const ult = /\.(ult|special)$/.test(e.key), d = F[e.side];
+        const ult = /\.(ult|special)$/.test(e.key) && !moreToCome(f, e.by, e.key), d = F[e.side];
         this.punch(e.dir || 1, ult ? 1.5 : e.heavy ? 0.55 + e.dmg * 0.016 : 0.1 + e.dmg * 0.012);
         if (e.ko && F[e.by].wins >= 2) this.play(this.crash(d, e.dir, P), this.after(e.side, P));
         else if (e.ko) this.play(this.crash(d, e.dir, P), this.ground(d, e.dir, P), this.victor(F[e.by], P));
@@ -66,7 +69,7 @@ export class Director {
       case 'wake': this.play(this.change(F[1], P, e.again ? FORM.again : FORM.scene)); break;
       case 'wakeEnd': this.queue.length = 0; break;
       case 'wall': this.punch(Math.sign(e.x), 0.9); break;
-      case 'impact': this.shake(BIG.has(e.kind) ? 1 : 0.55); if (e.kind === 'lever' || e.kind === 'ball') this.kr.v += 0.25; if (e.kind === 'apple' || e.kind === 'ball' || e.kind === 'lever') { this.ky.v -= 5; this.kf.v -= 30; } break;
+      case 'impact': this.shake(BIG.has(e.kind) && !moreToCome(f, e.owner, '.ult') ? 1 : 0.4); if (e.kind === 'lever' || e.kind === 'ball') this.kr.v += 0.25; if (e.kind === 'apple' || e.kind === 'ball' || e.kind === 'lever') { this.ky.v -= 5; this.kf.v -= 30; } break;
       case 'swap': this.kx.v += Math.sign(e.to - e.from) * 3.5; this.kf.v -= 45; break;
       case 'clash': this.queue.length = 0; this.punch(0, 0.7); break;
       case 'clashEnd': this.punch(e.winner === 0 ? F[0].face : F[1].face, 1.2); break;
@@ -85,6 +88,8 @@ export class Director {
   private onTheTracks(p: Fighter, o: Fighter, f: Fight, P: number): Shot {
     const s = p.face; return { life: 1.4, letterbox: true, frame: () => { const e = f.entities.find((q) => q.kind === 'train' || q.kind === 'sea' || q.kind === 'circle'), tx = e ? e.x : p.x - s * 9, near = Math.max(0, 1 - Math.abs(o.x - tx) / 14); this.shake(0.15 + near * 0.6); return { px: clampX(o.x + s * 1.5), py: 0.55 + near * 0.25, pz: 2.5 * P, lx: tx + s * (1 + near * 2), ly: 1.7, lz: 0, fov: 52 + near * 10, roll: s * 0.09 * (1 - near), w: 1 }; } };
   }
+  /** a joke needs both of them in the picture: a slow push in on the two, from the front */
+  private sketch(p: Fighter, o: Fighter, P: number): Shot { return { life: 1.75, letterbox: true, frame: (u) => { const gap = Math.abs(p.x - o.x), m = (p.x + o.x) / 2, R = (4.6 + gap * 0.62 - u * 0.5) * P; this.shake(0.06); return { px: m - p.face * (0.9 - u * 1.2), py: 1.5 + u * 0.15, pz: R, lx: m, ly: 1.75, lz: 0, fov: 48, roll: p.face * 0.035 * (1 - u), w: 1 - ease((u - 0.88) / 0.12) }; } }; }
   private fallingSun(o: Fighter, f: Fight, P: number): Shot {
     const s = o.face; return { life: 0.62, letterbox: true, frame: (u) => { const e = f.entities.find((q) => q.kind === 'annihilate'), y = e ? Math.max(1.2, 6 - e.t * 11.6) : 6; this.shake(0.15 + u * 0.5); return { px: o.x - s * 1.7 * P, py: 0.45, pz: 3.1 * P, lx: o.x, ly: 1.1 + y * 0.52, lz: 0, fov: 60, roll: -s * 0.1, w: 1 }; } };
   }

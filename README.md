@@ -1,8 +1,8 @@
 # Gayme
 
-> First draft. The new characters, powers and story are on the way: [docs/PLAN.md](docs/PLAN.md). Until then the fighters are the scientists of Proof by Combat, the game this is built on.
+> First draft: the scientists of Proof by Combat, the game this is built on, are still in the code but not in the menus. Plan: [docs/PLAN.md](docs/PLAN.md).
 
-A 3D browser fighter where the laws of physics are the attacks. One developer, fourteen scientists, a final boss, sixteen arenas, solo against the CPU or two players online, no login.
+A very silly 3D browser fighter. Nine friends, a final boss, ten arenas, burps, brooms and rejected papers, solo against the CPU or two players online, no login.
 
 Live at https://gayme.akshatcodes.me. Every push to `main` deploys there. Developers: read [CLAUDE.md](CLAUDE.md) for the architecture and step-by-step guides.
 

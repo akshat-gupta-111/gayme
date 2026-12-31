@@ -1,9 +1,11 @@
 import type { FighterId } from '../sim/types';
+import { GANG_HELPS, GANG_PLACES } from './gang';
 
 /** A fight location is named after the scientist whose home ground it is; the scenery is in `render/venues.ts`. */
 export type PlaceId = FighterId;
 /** Name and year, known before the arena itself is built. The picture on the location screen is `public/places/<id>.webp`. */
 export const PLACES: Record<PlaceId, [name: string, year: string]> = {
+  ...GANG_PLACES,
   gupta: ['The Throne Room, localhost', 'today'],
   newton: ['The Orchard, Woolsthorpe', '1666'], einstein: ['Relativity Terminus, Bern', '1905'], galileo: ['Field of Miracles, Pisa', '1589'], raman: ['SS Narkunda, Mediterranean Sea', '1921'],
   archimedes: ['Harbour of Syracuse', '213 BC'], curie: ['The Shed, Paris', '1898'], tesla: ['The Lightning House, Colorado Springs', '1899'], noether: ['Hall of Symmetry, Göttingen', '1918'],
@@ -12,6 +14,7 @@ export const PLACES: Record<PlaceId, [name: string, year: string]> = {
 
 /** What the place does for whoever lives there; the rules are in `sim/home.ts`. `call` is shouted as it begins, `how` is on the location screen. */
 export const HELPS: Record<PlaceId, { call: string; sub: string; how: string }> = {
+  ...GANG_HELPS,
   newton: { call: 'Ripe apples!', sub: 'Get out from under them', how: 'Apples drop on Newton’s rival.' },
   galileo: { call: 'Look up!', sub: 'Two balls from the tower', how: 'Two balls of different weight fall on Galileo’s rival, together.' },
   tesla: { call: 'High voltage!', sub: 'Get off the mark', how: 'The great coil strikes at Tesla’s rival.' },

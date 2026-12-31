@@ -5,6 +5,7 @@ import { makeChair } from './chair';
 import type { Garment } from './cloth';
 import { celMaterial, inkMaterial, type CelMaterial } from './toon';
 import type { FighterId } from '../sim/types';
+import { GANG_RIM } from './gangAttacks';
 
 export type BoneName =
   | 'hips' | 'spine' | 'chest' | 'neck' | 'head' | 'hair'
@@ -20,7 +21,7 @@ export interface FighterModel {
   garment?: Garment | null;
 }
 
-const RIM: Record<FighterId, number> = { gupta: 0x7fc0ff, newton: 0xffa040, einstein: 0x7fc8ff, galileo: 0xff8a70, raman: 0xff8ad0, archimedes: 0x5ff0dc, curie: 0xa8ff80, tesla: 0xb0a0ff, noether: 0xffe6a0, aryabhata: 0x9ab0ff, bhaskara: 0xffc070, sushruta: 0xa0ffc0, patanjali: 0xffd890, hawking: 0xd0a0ff, ramanujan: 0xff8aa0, ravan: 0xff7a50 };
+const RIM: Record<FighterId, number> = { ...GANG_RIM, gupta: 0x7fc0ff, newton: 0xffa040, einstein: 0x7fc8ff, galileo: 0xff8a70, raman: 0xff8ad0, archimedes: 0x5ff0dc, curie: 0xa8ff80, tesla: 0xb0a0ff, noether: 0xffe6a0, aryabhata: 0x9ab0ff, bhaskara: 0xffc070, sushruta: 0xa0ffc0, patanjali: 0xffd890, hawking: 0xd0a0ff, ramanujan: 0xff8aa0, ravan: 0xff7a50 };
 
 /** Skinned mesh flattened onto the ground plane; stencil keeps overlapping limbs from double-darkening. */
 function shadowMaterial(): THREE.MeshBasicMaterial {

@@ -14,7 +14,7 @@
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export const FIGHTERS = ['gupta', 'newton', 'einstein', 'galileo', 'raman', 'archimedes', 'curie', 'tesla', 'noether', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali', 'hawking', 'ramanujan', 'ravan'];
+export const FIGHTERS = ['anmol', 'akshat', 'khush', 'keerti', 'utkarsh', 'kushal', 'madhav', 'kushagra', 'abhishek', 'ravan'];
 const MODES = ['solo', 'duel', 'daily', 'trial', 'two'], DEVICES = ['phone', 'tablet', 'computer'], KINDS = ['new', 'back', 'again'];
 const LIVE = 200, KEEP_DAYS = 400, SHOWN = 100, MAX_BODY = 4000, DAY = 864e5;
 /** commands a day; 9,000 is about half of Upstash's free 500,000 a month */
@@ -45,7 +45,7 @@ export async function pulse(b, where, run, now = Date.now(), { prefix = 'gayme:s
   for (const [f, n] of sums) add(f, n);
   const secs = count(b.secs, 7200); if (secs) add('secs', secs);
   const beat = !jobs.length;
-  const p = b.player; if (p && typeof p === 'object') jobs.push(['HSET', users, b.id, JSON.stringify({ first: isDay(p.first) && p.first <= today ? p.first : today, last: now, visits: count(p.visits, 1e5), days: count(p.days, 1e4), solo: count(p.solo, 1e6), wins: count(p.wins, 1e6), two: count(p.two, 1e6), rank: count(p.rank, 9), won: count(p.won, 8), side: pick(p.side, FIGHTERS, 'newton'), country, device, from })]);
+  const p = b.player; if (p && typeof p === 'object') jobs.push(['HSET', users, b.id, JSON.stringify({ first: isDay(p.first) && p.first <= today ? p.first : today, last: now, visits: count(p.visits, 1e5), days: count(p.days, 1e4), solo: count(p.solo, 1e6), wins: count(p.wins, 1e6), two: count(p.two, 1e6), rank: count(p.rank, 9), won: count(p.won, 8), side: pick(p.side, FIGHTERS, 'anmol'), country, device, from })]);
   jobs.push(b.bye === true ? ['ZREM', live, b.id] : ['ZADD', live, now + LIVE * 1000, b.id]);
   const [used] = await run([['HINCRBY', day, 'used', jobs.length + 1]]);
   if (used > allowance) return { quiet: true, full: true };

@@ -30,12 +30,12 @@ describe('watching live', () => {
   });
   it('also against the final boss, with experience, and from the middle of a match', () => {
     const at = { round: 2, spirit: [40, 10] as [number, number], who: [{ wins: 1, ult: 30, energy: 80, special: false, called: true }, { wins: 0, ult: 60, energy: 50, special: true, called: false }] as Checkpoint['who'] };
-    const m = broadcast(spec('gupta', 'ravan', { ...NO_MODS, edge: 1.2, boss: true, home: 'ravan' }, 'curie'), 9, 700, at); expect(checksum(m.copy)).toBe(checksum(m.real)); expect(m.copy.fighters.map((p) => p.wins)).toEqual(m.real.fighters.map((p) => p.wins)); expect(m.bad).toBe(0);
+    const m = broadcast(spec('akshat', 'ravan', { ...NO_MODS, edge: 1.2, boss: true, home: 'ravan' }, 'keerti'), 9, 700, at); expect(checksum(m.copy)).toBe(checksum(m.real)); expect(m.copy.fighters.map((p) => p.wins)).toEqual(m.real.fighters.map((p) => p.wins)); expect(m.bad).toBe(0);
   });
-  it('a whole match is small', () => { const m = broadcast(spec('newton', 'tesla'), 3, 0); expect([...m.tape.all()].reduce((n, r) => n + JSON.stringify(r).length, 0)).toBeLessThan(120_000); });
+  it('a whole match is small', () => { const m = broadcast(spec('anmol', 'utkarsh'), 3, 0); expect([...m.tape.all()].reduce((n, r) => n + JSON.stringify(r).length, 0)).toBeLessThan(120_000); });
   it('notices when the fights differ', () => { const v = new Viewer('X', { match() {}, idle() {}, end() {} }); v.take({ t: 'sum', n: 300, h: 7 }); expect(v.agrees(299, () => 1)).toBe(true); expect(v.agrees(300, () => 8)).toBe(false); });
   it('drops anything malformed or oversized', () => {
-    const s = spec('newton', 'tesla'); expect(parseLive(JSON.stringify({ t: 'match', s }))).toEqual({ t: 'match', s: { ...s, mods: { ...s.mods, home: null, shared: false, talk: false } } });
+    const s = spec('anmol', 'utkarsh'); expect(parseLive(JSON.stringify({ t: 'match', s }))).toEqual({ t: 'match', s: { ...s, mods: { ...s.mods, home: null, shared: false, talk: false } } });
     for (const bad of ['', '{', '7', 'null', '{"t":"x"}', '{"t":"in","r":[1]}', '{"t":"in","r":[1,0]}', '{"t":"in","r":[-1,5]}', '{"t":"in","r":[1,1e9]}', JSON.stringify({ t: 'in', r: Array(3000).fill(1) }), JSON.stringify({ t: 'match', s: { ...s, a: '<img>' } }), JSON.stringify({ t: 'match', s: { ...s, mods: { ...NO_MODS, gravity: 'x' } } }), JSON.stringify({ t: 'match', s: { ...s, mods: { ...NO_MODS, clocks: 0 } } }), JSON.stringify({ t: 'match', s: { ...s, at: { round: 9 } } })]) expect(parseLive(bad), bad.slice(0, 80)).toBeNull();
     const v = new Viewer('X', { match() {}, idle() {}, end() {} }); for (let i = 0; i < 20; i++) v.take({ t: 'in', r: [0, 90_000] }); expect(v.behind).toBeLessThanOrEqual(100_000);
   });

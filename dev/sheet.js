@@ -12,7 +12,7 @@ export async function scenes(ids, times) {
   const c = board(times.length, ids.length); let i = 0; const all = g().fight.fighters.map((q) => q.id);
   for (const id of ids) {
     const foe = id === 'einstein' ? 'newton' : 'einstein', { s, f } = await setup(id, foe); const [a, b] = f.fighters; a.hp = 40; a.x = -2.2; b.x = 2.2;
-    a.state = 'scene'; b.state = 'caught'; a.t = b.t = 0; f.scene = { side: 0, t: 0 }; let k = 0;
+    a.state = 'scene'; b.state = 'caught'; a.t = b.t = 0; f.scene = { side: 0, t: 0, who: id }; let k = 0;
     for (let t = 0; t < 4.4 && k < times.length; t += 1 / 30) { f.scene.t = a.t = b.t = t; s.render(f, prev(f), 1, 1 / 30, 16); if (t >= times[k]) { grab(c, s, i++, times.length, `${id} ${t.toFixed(1)}`); k++; } }
     await wait(20);
   }

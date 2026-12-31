@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const base = process.env.BASE ?? 'http://localhost:5199';
 const browser = [process.env.BROWSER, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p));
 if (!browser) throw new Error('No Chrome or Edge found. Set BROWSER to its path.');
-const all = [...readFileSync('src/sim/types.ts', 'utf8').match(/ROSTER = \[([^\]]+)/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+const all = [...(readFileSync('src/sim/gangData.ts', 'utf8') + readFileSync('src/sim/types.ts', 'utf8')).matchAll(/export const (?:GANG|ROSTER|LEGACY)\b[^=\n]*= \[([^\]]+)/g)].flatMap((l) => [...l[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
 const faces = process.argv.includes('--faces'), asked = process.argv.slice(2).filter((a) => a !== '--faces'), ids = asked.length ? asked : all, kind = faces ? 'portrait' : 'place', dir = faces ? 'public/faces' : 'public/places'; mkdirSync(dir, { recursive: true });
 
 const shoot = (id) => new Promise((done) => {

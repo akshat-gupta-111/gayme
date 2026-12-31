@@ -3,6 +3,8 @@ import type { FighterId } from '../sim/types';
 export type Material = 'glass' | 'bow' | 'tube' | 'brass' | 'wood' | 'iron' | 'lamp' | 'chalk' | 'steel' | 'palm' | 'fist' | 'motor' | 'slate';
 /** the sound of each character at close range: what the tool is made of, how it cuts the air (Hz and seconds), the size of the breath */
 export const STRIKE_VOICE: Record<FighterId, { of: Material; air: number; long: number; breath: number }> = {
+  anmol: { of: 'wood', air: 900, long: 0.16, breath: 0.9 }, akshat: { of: 'bow', air: 1500, long: 0.13, breath: 1.05 }, khush: { of: 'chalk', air: 1700, long: 0.11, breath: 0.98 }, keerti: { of: 'chalk', air: 2200, long: 0.09, breath: 1.3 }, utkarsh: { of: 'tube', air: 1500, long: 0.11, breath: 1.08 },
+  kushal: { of: 'slate', air: 1800, long: 0.1, breath: 1 }, madhav: { of: 'palm', air: 620, long: 0.18, breath: 0.78 }, kushagra: { of: 'palm', air: 1100, long: 0.16, breath: 1.02 }, abhishek: { of: 'brass', air: 1300, long: 0.13, breath: 1.1 },
   gupta: { of: 'fist', air: 1300, long: 0.11, breath: 1 },
   newton: { of: 'glass', air: 1500, long: 0.12, breath: 0.96 },
   einstein: { of: 'bow', air: 2100, long: 0.13, breath: 0.98 },

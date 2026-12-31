@@ -8,6 +8,7 @@ import type { FighterModel } from './model';
 import { MAT as M } from './textures';
 import { celMaterial, inkMaterial } from './toon';
 import { HUES } from './vfx';
+import { GANG_TOOLS } from './gangScenes';
 
 /*
  * What each character holds at close range (the reasons are in meta/strikes.ts) and the streak a blow leaves behind.
@@ -16,6 +17,7 @@ import { HUES } from './vfx';
 const BRASS = 0xd9a441, IRON = 0x4a4a58, WOOD = 0x8a5630, STEEL = 0xb8bece, PALE = 0xf3ead2, DARK = 0x2a2230;
 interface Tool { S: Geo[]; E?: Geo[]; /** how far the tip is from the grip */ tip: number }
 const TOOLS: Partial<Record<FighterId, () => Tool>> = {
+  ...GANG_TOOLS,
   newton: () => ({ tip: 0.42, S: [paint(new THREE.CylinderGeometry(0.085, 0.085, 0.4, 3).translate(0, -0.2, 0), 0xcfeaf6), cyl(0.03, 0.03, 0.1, 0, 0.03, 0, BRASS, M.metal, 8)], E: [0xff5a4a, 0xffc53a, 0x6ae07a, 0x4aa8ff, 0xa87aff].map((c, i) => box(0.012, 0.3, 0.014, -0.036 + i * 0.018, -0.2, -0.05, c)) }),
   einstein: () => ({ tip: 0.86, S: [bar([0, 0.12, 0], [0, -0.86, -0.02], 0.014, 0x7a3a20, M.none), box(0.018, 0.88, 0.012, 0, -0.38, 0.045, PALE), box(0.03, 0.09, 0.055, 0, 0.05, 0.022, DARK), box(0.022, 0.03, 0.06, 0, -0.84, 0.014, PALE)] }),
   galileo: () => ({ tip: 0.84, S: [cyl(0.042, 0.034, 0.52, 0, -0.14, 0, 0x7a2f28, 0, 12), cyl(0.032, 0.028, 0.36, 0, -0.56, 0, 0xa86a3a, 0, 12), ...[0.11, -0.12, -0.4, -0.74].map((y) => cyl(0.049, 0.049, 0.035, 0, y, 0, BRASS, M.metal, 12)), cyl(0.056, 0.05, 0.05, 0, 0.14, 0, BRASS, M.metal, 12)] }),

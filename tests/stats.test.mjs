@@ -6,17 +6,17 @@ import { ROSTER } from '../src/sim/types';
 
 const NOON = Date.parse('2026-12-27T06:30:00Z'), A = 'a'.repeat(16), B = 'b'.repeat(16), KEY = 'k'.repeat(24);
 function site(o) { let now = NOON; const run = memory(() => now); return { run, send: (m, country = 'IN') => pulse(m, { country }, run, now, o), all: () => report({ do: 'all' }, run, now, o), now: () => report({ do: 'now' }, run, now, o), pass: (s) => { now += s * 1000; } }; }
-const player = (o) => ({ first: '2026-12-27', visits: 1, days: 1, two: 0, solo: 0, wins: 0, rank: 0, won: 0, side: 'newton', ...o });
+const player = (o) => ({ first: '2026-12-27', visits: 1, days: 1, two: 0, solo: 0, wins: 0, rank: 0, won: 0, side: 'anmol', ...o });
 
 describe('statistics', () => {
   it('knows the same scientists as the game', () => expect(FIGHTERS).toEqual([...ROSTER]));
   it('counts visitors, picks, wins and sources', async () => {
     const s = site(); await s.send({ id: A, visit: 'new', device: 'phone', from: 'instagram', player: player() });
-    await s.send({ id: A, log: [['p', 'solo', 'newton', 'tesla'], ['e', 'solo', 'newton', 'tesla', 1], ['p', 'solo', 'newton', 'tesla'], ['e', 'solo', 'newton', 'tesla', 0], ['p', 'two', 'curie', 'raman']], secs: 120, player: player({ solo: 2, wins: 1, days: 2 }) });
+    await s.send({ id: A, log: [['p', 'solo', 'anmol', 'utkarsh'], ['e', 'solo', 'anmol', 'utkarsh', 1], ['p', 'solo', 'anmol', 'utkarsh'], ['e', 'solo', 'anmol', 'utkarsh', 0], ['p', 'two', 'keerti', 'kushagra']], secs: 120, player: player({ solo: 2, wins: 1, days: 2 }) });
     await s.send({ id: B, visit: 'back', from: 'direct', player: player() }, 'US'); await s.send({ id: B, visit: 'again', from: 'direct', player: player() }, 'US');
     const r = await s.all(), t = tally(r.days); expect(r.days).toHaveLength(90); expect(r.live).toBe(2);
     expect(t).toMatchObject({ fresh: 1, visits: 3, started: 3, matches: 2, minutes: 2, from: { instagram: 1, direct: 2 }, country: { IN: 1, US: 2 }, device: { phone: 1, computer: 2 }, modes: { solo: 2 } });
-    expect(t.picks).toMatchObject({ newton: 2, curie: 1, raman: 1, tesla: 0 }); expect(t.solo.newton).toEqual({ n: 2, won: 1 }); expect(t.days.at(-1).visitors).toBe(2); expect(t.hours[12]).toBe(3);
+    expect(t.picks).toMatchObject({ anmol: 2, keerti: 1, kushagra: 1, utkarsh: 0 }); expect(t.solo.anmol).toEqual({ n: 2, won: 1 }); expect(t.days.at(-1).visitors).toBe(2); expect(t.hours[12]).toBe(3);
     expect(r.players).toMatchObject({ total: 2, week: 2, played: 1, three: 0, back: 1 }); expect(JSON.stringify(r)).not.toContain(A);
   });
   it('shows who is here, until they leave or go quiet', async () => {
@@ -28,8 +28,8 @@ describe('statistics', () => {
   });
   it('ignores anything malformed', async () => {
     const s = site(); expect(await s.send({ id: 'x' })).toBeNull(); expect(await s.send(null)).toBeNull();
-    await s.send({ id: A, visit: '<b>', device: '<i>', from: '<script>', secs: 1e99, log: [['p', 'solo', '__proto__', 'x'], 5, ['z', 'solo', 'newton', 'tesla']], player: { side: '<b>', rank: -4, solo: 'x', first: '<b>' } }, '<x>');
-    const r = await s.all(); expect(JSON.stringify(r)).not.toMatch(/[<>]|__proto__/); expect(r.recent[0]).toMatchObject({ side: 'newton', rank: 0, solo: 0, country: '??', from: 'direct' }); expect(tally(r.days)).toMatchObject({ visits: 1, started: 0, minutes: 120 });
+    await s.send({ id: A, visit: '<b>', device: '<i>', from: '<script>', secs: 1e99, log: [['p', 'solo', '__proto__', 'x'], 5, ['z', 'solo', 'anmol', 'utkarsh']], player: { side: '<b>', rank: -4, solo: 'x', first: '<b>' } }, '<x>');
+    const r = await s.all(); expect(JSON.stringify(r)).not.toMatch(/[<>]|__proto__/); expect(r.recent[0]).toMatchObject({ side: 'anmol', rank: 0, solo: 0, country: '??', from: 'direct' }); expect(tally(r.days)).toMatchObject({ visits: 1, started: 0, minutes: 120 });
   });
   it('forgets a player who asks', async () => { const s = site(); await s.send({ id: A, visit: 'new', player: player() }); await s.send({ id: A, forget: true }); expect(await s.all()).toMatchObject({ live: 0, players: { total: 0 } }); });
   it('stays inside its daily allowance', async () => {

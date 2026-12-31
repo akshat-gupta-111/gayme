@@ -1,6 +1,6 @@
 :root {
   --ink: #1a1226; --ink2: #2b1f3d; --paper: #f8edd3; --paper2: #ecdcb6; --line: #1a1226; --muted: #6d5a68; --gold: #ffc531;
-  --force: #ff5a36; --field: #a66bff; --frame: #16cdb8; --gupta: #3aa8ff; --newton: #ffa23a; --einstein: #5cb8ff; --galileo: #ff6f61; --raman: #ff7ac8; --archimedes: #3ad6c4; --curie: #8df06a; --tesla: #9d8bff; --noether: #ffe08a; --aryabhata: #7a96ff; --bhaskara: #ff9a3a; --sushruta: #6fdc94; --patanjali: #ffc44a; --hawking: #c58bff; --ramanujan: #ff6a8c; --ravan: #ff4a3a; --special: #ff5c9a;
+  --force: #ff5a36; --field: #a66bff; --frame: #16cdb8; --anmol: #b8e04a; --akshat: #ff7ad0; --khush: #7a9aff; --keerti: #ff6a86; --utkarsh: #ffb52e; --kushal: #a87aff; --madhav: #ffd84a; --kushagra: #5cd8f4; --abhishek: #ff9440; --gupta: #3aa8ff; --newton: #ffa23a; --einstein: #5cb8ff; --galileo: #ff6f61; --raman: #ff7ac8; --archimedes: #3ad6c4; --curie: #8df06a; --tesla: #9d8bff; --noether: #ffe08a; --aryabhata: #7a96ff; --bhaskara: #ff9a3a; --sushruta: #6fdc94; --patanjali: #ffc44a; --hawking: #c58bff; --ramanujan: #ff6a8c; --ravan: #ff4a3a; --special: #ff5c9a;
   --shout: 'Dela Gothic One', 'Arial Black', sans-serif; --body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; --math: 'STIX Two Text', Georgia, serif;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -257,6 +257,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .screen header { display: flex; justify-content: space-between; align-items: start; gap: 12px 16px; flex-wrap: wrap; }
 .screen footer .ico { min-width: 110px; }
 .title { align-items: center; text-align: center; cursor: pointer; overflow: hidden; }
+.title .mark { width: clamp(96px, 22vh, 190px); height: auto; animation: slam .42s cubic-bezier(.2, 1.2, .4, 1) backwards; }
 .title h1 { font: 400 clamp(46px, min(13vw, 15.5vh), 150px)/.9 var(--shout); font-style: italic; color: #fffaf0; -webkit-text-stroke: .13em var(--ink); paint-order: stroke fill; word-spacing: .1em; }
 .title h1 span { display: block; animation: slam .42s cubic-bezier(.2, 1.2, .4, 1) backwards; } .title h1 span + span { color: var(--gold); animation-delay: .16s; }
 @keyframes slam { from { opacity: 0; transform: scale(2.1) rotate(-5deg); } }
@@ -343,3 +344,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .tvbar b { display: flex; align-items: center; gap: 7px; } .tvbar em { font-style: normal; opacity: .85; } .tvbar .btn { font-size: 16px; padding: 7px 14px; text-shadow: none; }
 #app.tv[data-screen='fight'] .tvbar { display: flex; } #app.tv[data-screen='fight'] #pad, #app.tv .pausebtn, #app.tv .livebtn, #app.tv .hud .line { display: none; }
 code.link { font-size: 17px !important; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+
+/* the player's own screen: too much sunshine, or somebody has switched off the light */
+.dazzle, .gloom { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .12s linear; }
+.dazzle { background: radial-gradient(circle at 50% 45%, #fffef4 0 30%, #fff0a8f2 60%, #ffd860e0); }
+.gloom { background: radial-gradient(circle at 50% 60%, #08041096 0, #080410e8 45%, #050208f7); }

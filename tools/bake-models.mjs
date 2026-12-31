@@ -147,6 +147,10 @@ const MATS = {
   ramanujan: { jacket: 4, lapel: 4, sleeve: 4, trousers: 4, waistcoat: 4, wbuttons: 6, shirt: 7, shirtcollar: 7, cuff: 7, tie: 7, shoes: 5, soles: 5 },
   einstein: { sweater: 3, sleeve: 3, ribbing: 3, cuff: 3, shirt: 7, shirtcollar: 7, tie: 7, trousers: 4, shoes: 5, soles: 5 },
 };
+// the students: cloth 7 is linen, 3 is knitted, 10 is dark metal and plastic
+const WARDROBE = { shirt: 7, collar: 7, placket: 7, pocket: 7, sleeve: 7, roll: 7, cuff: 7, arms: 1, neckline: 1, trousers: 4, shoes: 5, soles: 5, frames: 10, studs: 6, strap: 6, case: 10, lanyard: 7, badge: 7, stripe: 7, belt: 5, cap: 4, bow: 7, gem: 6, pods: 10 };
+for (const id of ['anmol', 'akshat', 'khush', 'keerti', 'kushal', 'madhav', 'kushagra']) MATS[id] = WARDROBE;
+for (const id of ['utkarsh', 'abhishek']) MATS[id] = { ...WARDROBE, shirt: 3, collar: 3, pocket: 3, sleeve: 3, roll: 3, cuff: 3, neckline: 7 };
 const hex = (h) => [16, 8, 0].map((s) => { const c = ((h >> s) & 255) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 
 class Builder {
@@ -1069,7 +1073,163 @@ async function ravan() {
   await b.write();
 }
 
-const sculptors = { hawking, ramanujan, ravan, gupta, newton, einstein, galileo, raman, archimedes, curie, tesla, noether, aryabhata, bhaskara, sushruta, patanjali };
+/* ---------- THE GANG: nine students, built from the same wardrobe ---------- */
+/** a shadow of beard on the skin: jaw, moustache and chin, each 0 to 1 */
+const stubbleOf = (jaw, tache, chin = 0) => (x0, y0, z0) => { const x = abs(x0) / HS, y = (y0 - HY) / HS + HY, z = z0 / HS, j = sstep(1.672, 1.628, y - x * 0.35) * sstep(-0.02, 0.04, z), m = sstep(0.011, 0.004, abs(y - 1.6455 + x * 0.12)) * sstep(0.038, 0.024, x) * sstep(0.08, 0.1, z), c = sstep(0.026, 0.014, hypot(x, (y - 1.6) * 0.8)) * sstep(0.05, 0.08, z), lips = sstep(0.03, 0.022, x) * sstep(0.0135, 0.008, abs(y - 1.6285)); return 1 - max(jaw * j, tache * m, chin * c) * (1 - lips); };
+/** spectacles: half width, half height and roundness of one lens */
+function frames(b, color, { w = 0.033, h = 0.025, r = 0.0105, t = 0.0024, at = 1.6955, sag = 0 } = {}) {
+  const lens = (x, y) => { const qx = abs(x - 0.0405 - (sag ? (1.6955 - y) * sag : 0)) - (w - r), qy = abs(y - at) - (h - r); return hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - r; };
+  b.part('frames', color, rigid('head'), ...hb([-0.13, 1.65, -0.05], [0.13, 1.75, 0.16]), 0.0025, H((x0, y, z) => {
+    const x = abs(x0), zf = 0.124 - max(0, x - 0.03) * 0.3; let d = hypot(lens(x, y), z - zf) - t;
+    d = min(d, cap(x, y, z, [0, 1.708, 0.1295], [0.0095, 1.706, 0.1265], t)); return min(d, cap(x, y, z, [0.0405 + w, 1.708, 0.11], [0.109, 1.706, -0.012], t * 1.1));
+  }), { keep: 0.5, err: 0.002 });
+}
+/** a wide open smile */
+const grin = (b, k = 1) => { b.part('creases', 0x3a1418, rigid('head'), ...hb([-0.06, 1.59, 0.06], [0.06, 1.66, 0.14]), 0.0022, H((x, y, z) => smax(ell(x, y, z, 0, 1.634, 0.0965, 0.0335 * k, 0.019 * k, 0.0125), y - 1.6365 - x * x * 5, 0.002)), { keep: 0.45 }); b.part('teeth', 0xfffaf0, rigid('head'), ...hb([-0.06, 1.59, 0.06], [0.06, 1.66, 0.14]), 0.002, H((x, y, z) => smax(ell(x, y, z, 0, 1.6335, 0.098, 0.029 * k, 0.0125 * k, 0.0125), y - 1.6345 - x * x * 5, 0.002)), { keep: 0.45 }); };
+/** a student's moustache: a neat line above the lip, `k` how much of it has grown */
+const tache = (b, color, k = 1) => b.part('moustache', color, rigid('head'), ...hb([-0.06, 1.61, 0.06], [0.06, 1.67, 0.15]), 0.0026, H((x0, y, z) => { const x = abs(x0); return smin(ell(x, y, z, 0.013, 1.6465, 0.1125, 0.017, 0.0052 * k, 0.0085), cap(x, y, z, [0.014, 1.6465, 0.1125], [0.034, 1.6395, 0.101], 0.0048 * k, 0.0022), 0.005); }), { keep: 0.42 });
+const goatee = (b, color, k = 1) => b.part('beard', color, rigid('head'), ...hb([-0.05, 1.55, 0.03], [0.05, 1.63, 0.15]), 0.003, H((x, y, z) => smin(ell(x, y, z, 0, 1.597, 0.092, 0.019 * k, 0.017 * k, 0.014), cap(x, y, z, [0, 1.6, 0.095], [0, 1.578 - 0.008 * k, 0.09], 0.011 * k, 0.004), 0.006)), { keep: 0.4 });
+const scalp = (q0, q1, front = 1.803, side = 1.69) => (x, y, z) => { const q = mix(q0, q1, sstep(1.72, 1.82, y)); return smax(ell(x, y, z, 0, 1.752, -0.022, 0.1 + q, 0.112 + q, 0.115 + q), mix(mix(1.655, side, sstep(-0.05, -0.015, z)), front - 0.25 * max(0, abs(x) - 0.05), sstep(0.03, 0.06, z)) - y, 0.007); };
+const sheen = (x, y, z) => mix(0.75, 1.45, sstep(1.7, 1.98, y)) * (1 + 0.5 * max(0, sin(z * 170 + x * 60 + sin(x * 60) * 0.8)) ** 3);
+/** short points all round the sides and the nape */
+const nape = (P, k = 1, low = -0.5) => { for (let i = 0; i < 19; i++) { const az = mix(1.42, 2 * PI - 1.42, i / 18); P.push(curve([onSkull(az, 0.55, 1.05 * k), onSkull(az + 0.03, 0, 1.05 * k), onSkull(az + 0.08, low - rnd() * 0.12, 0.98)], [0.016, 0.0125, 0.002], 5)); } };
+const HAIR = {
+  /** thrown to one side from a parting */
+  side(b, color, { lift = 1, dir = 1, wild = 0 } = {}) {
+    const top = (x, z) => 1.752 + 0.114 * sqrt(max(0.05, 1 - (x / 0.103) ** 2 - ((z + 0.022) / 0.118) ** 2)), P = [];
+    for (let k = 0; k < 11; k++) { const z0 = 0.074 - k * 0.0155, l = lift * [0.026, 0.036, 0.031, 0.036, 0.03, 0.031, 0.025, 0.021, 0.015, 0.009, 0.006][k], back = -0.004 * k + (rnd() - 0.5) * wild, at = (x, u, dz) => [x * dir, top(x, z0 + dz) + u, z0 + dz]; P.push(curve([at(-0.052, 0.003, 0), at(-0.026, l * 0.35, 0.008), at(0.022, l * 0.5, back * 0.35), at(0.066, l * 0.6, back * 0.75), [(0.098 + (k % 2) * 0.01) * dir, top(0.085, z0 + back) + l * 0.2 - 0.006, z0 + back]], [0.012, 0.0165, 0.0165, 0.0145, 0.0012], 6)); P.push(curve([at(-0.046, 0.004, -0.004), at(-0.072, 0.009, -0.006), [-0.0985 * dir, 1.79, z0 * 0.84 - 0.008], [-0.101 * dir, 1.744, z0 * 0.8 - 0.012]], [0.009, 0.0115, 0.009, 0.0015], 5)); }
+    nape(P); combed(b, color, P, { base: scalp(0.003, 0.009), hi: [0.19, 2.0, 0.17], blend: 0.0014, shade: sheen });
+  },
+  /** falls forward over the forehead */
+  fringe(b, color, { skew = 0.2, long = 0.16, puff = 1, wave = 0 } = {}) {
+    const P = [];
+    for (let l = 0; l < 2; l++) for (let i = 0; i < 15; i++) { const az = mix(-1.35, 1.35, i / 14) + l * 0.09, e = long + rnd() * 0.09 + 0.16 * abs(az) ** 3 * -0.35, w = wave * (i % 2 ? 1 : -1), K = (1.13 - l * 0.03) * puff; P.push(curve([onSkull(az * 0.55 - skew, 1.25, 1.09 * puff), onSkull(az * 0.8 - skew * 0.5 + w, 0.86, K), onSkull(az * 0.95 - w, 0.5, K + 0.01), onSkull(az + skew + w, e, 1.09 + (puff - 1) * 0.5)], [0.015, 0.0185, 0.0155, 0.0016], 6)); }
+    for (let i = 0; i < 9; i++) { const a = i * 0.7; P.push(curve([onSkull(a, 1.35, 1.08 * puff), onSkull(a + wave, 0.95, 1.13 * puff), onSkull(a + 0.1, 0.55, 1.11 * puff)], [0.017, 0.02, 0.006], 5)); }
+    nape(P, 1 + (puff - 1) * 0.7); combed(b, color, P, { base: scalp(0.005, 0.012), lo: [-0.2, 1.52, -0.26], hi: [0.2, 2.02, 0.18], blend: 0.002, shade: sheen });
+  },
+  /** a head of curls, `big` 1 is close to the head */
+  curls(b, color, { n = 90, big = 1, r = 0.0125, front = 0.62 } = {}) {
+    const P = [];
+    for (let i = 0; i < n; i++) {
+      const el0 = Math.asin(1 - (i / n) * 1.42), az = i * 2.39996, f = cos(az) * cos(el0); if (el0 < (f > 0.35 ? front : f > -0.2 ? 0.0 : -0.5)) continue;
+      const c = onSkull(az, el0, (1.06 + 0.05 * rnd()) * mix(1, big, sstep(-0.4, 0.6, el0))), R = r * (0.95 + rnd() * 0.5), ph = rnd() * 6.28, pts = [];
+      for (let k = 0; k <= 6; k++) { const a = ph + k * 0.95, q = R * (1 - k * 0.07); pts.push([c[0] + cos(a) * q * cos(az) + sin(az) * k * 0.0016, c[1] + sin(a) * q, c[2] - cos(a) * q * sin(az) + cos(az) * k * 0.0016]); } P.push(tube(pts, pts.map((_, k) => mix(r * 0.78, r * 0.36, k / 6))));
+    }
+    combed(b, color, P, { base: big > 1.05 ? (x, y, z) => min(scalp(0.004, 0.01)(x, y, z), smax(ell(x, y, z, 0, 1.79, -0.026, 0.1 * big, 0.092 * big, 0.108 * big), 1.80 - y, 0.01)) : scalp(0.004, 0.01), lo: [-0.22, 1.52, -0.26], hi: [0.22, 2.05, 0.18], blend: 0.0024, shade: (x, y, z) => sheen(x, y, z) * (0.86 + 0.3 * abs(sin(x * 95) * sin(y * 95 + z * 60))) });
+  },
+  /** wavy, down over the ears and the collar */
+  mane(b, color) {
+    const P = [];
+    for (const s of [1, -1]) for (let i = 0; i < 17; i++) { const u = i / 16, z0 = mix(0.078, -0.11, u), y0 = 1.872 - 3.2 * (z0 + 0.018) ** 2, w = 0.006 * sin(i * 2.1), low = mix(1.70, 1.585, sstep(0, 0.45, u)), x0 = -0.028, out = 0.118 + 0.006 * (i % 3); P.push(curve([[x0, y0, z0], [s * 0.05 + x0 * 0.4, y0 + 0.014, z0 + 0.01], [s * (0.1 + w), 1.815, z0 * 0.92], [s * (out + 0.004), 1.75, z0 * 0.8 - 0.012 + w], [s * (out - 0.012 * u - 0.004), 1.70 + w, z0 * 0.8 - 0.02], [s * (out * mix(1, 0.72, u) + 0.006), low, z0 * 0.82 - 0.026]], [0.011, 0.0185, 0.019, 0.0175, 0.0135, 0.0022], 5)); }
+    for (let i = 0; i < 7; i++) { const x = mix(-0.075, 0.075, i / 6); P.push(curve([[x * 0.4, 1.87, -0.09], [x, 1.78, -0.142], [x * 1.1, 1.68, -0.135 + 0.008 * (i % 2)], [x, 1.575, -0.112]], [0.018, 0.021, 0.018, 0.003], 5)); }
+    combed(b, color, P, { base: scalp(0.005, 0.012, 1.812, 1.70), lo: [-0.2, 1.52, -0.24], hi: [0.2, 2.0, 0.17], blend: 0.003, shade: sheen });
+  },
+  /** centre parting, straight, half way down the back */
+  long(b, color) {
+    const P = [];
+    for (const s of [1, -1]) for (let i = 0; i < 16; i++) { const u = i / 15, z0 = mix(0.08, -0.11, u), y0 = 1.868 - 3.3 * (z0 + 0.018) ** 2, end = mix(1.31, 1.14, sstep(0, 0.6, u)) + 0.012 * (i % 3); P.push(curve([[s * 0.004, y0, z0], [s * 0.062, y0 - 0.006, z0 + 0.006], [s * 0.107, 1.785, z0 * 0.86], [s * 0.116, 1.70, z0 * 0.72 - 0.02], [s * mix(0.112, 0.066, u), 1.55, mix(0.012, -0.125, u)], [s * mix(0.115, 0.05, u), end, mix(0.052, -0.14, u)]], [0.0105, 0.0165, 0.0175, 0.018, 0.018, 0.0045], 6)); }
+    combed(b, color, P, { weights: (x, y) => { const k = sstep(1.38, 1.62, y); return [['head', k], ['chest', 1 - k]]; }, base: skullCap(0.006, 1.74), lo: [-0.2, 1.1, -0.24], hi: [0.2, 1.98, 0.16], blend: 0.003, shade: (x, y, z) => mix(0.8, 1.25, sstep(1.7, 1.95, y)) * (1 + 0.35 * max(0, sin(x * 160 + z * 90)) ** 3) });
+  },
+};
+/** clothes from the neck down. kind: 'shirt' with a collar and buttons, 'hoodie' over the head, 'zip' open over a black shirt */
+function student(b, { skin, kind = 'shirt', color, deep, pattern, stripes, trousers: jeans, shoe = 0x20202b, sole = 0, build = 1, bust = 0, sleeve = 'long', lanyard, badge = 0xf4f6fa, watch, tuck = false }) {
+  const K = build, wide = (K - 1) * 0.55, T = torsoOf({ c: 0.172 * K, cz: 0.122 * K * (1 + wide * 0.3), w: 0.146 * K * (1 + wide * 0.5), wz: 0.112 * K * (1 + wide), sh: 0.188 + (K - 1) * 0.06, bust }), hood = kind !== 'shirt', pad = hood ? 0.027 : 0.018;
+  const cloth = (x, y, z, q) => smin(T(x, y, z, pad + q), ell(x, y, z, 0, 1.02, 0, 0.162 * K + q, hood ? 0.13 : 0.17, 0.12 * K * (1 + wide) + q), 0.07) + folds(x, y, z, 0.0055) * sstep(1.44, 1.25, y);
+  const bottom = tuck ? 1.0 : hood ? 0.93 : 0.9, hem = (x) => bottom + (hood || tuck ? 0 : 0.055 * sstep(0.08, 0.17, abs(x))), W0 = (x, y) => (y < 1.05 ? W.skirt(x, y) : W.torso(x, y)), open = kind === 'zip' ? (x, y) => abs(x) - 0.012 - max(0, y - 1.12) * 0.2 : (x, y) => abs(x) - max(0, (y - 1.42) * 0.46), R = 0.31 * K;
+  b.part('shirt', color, W0, [-R, 0.86, -0.23 * K], [R, 1.62, 0.25 * K], 0.0092, (x, y, z) => { let d = smax(cloth(x, y, z, 0), hem(x) - y, 0.008); d = smax(d, -cap(x, y, z, [0, 1.64, -0.02], [0, 1.55, 0], 0.1, 0.08), 0.005); return z > 0 && kind !== 'hoodie' ? smax(d, -smax(open(x, y), -cloth(x, y, z, -0.014), 0.004), 0.004) : d; }, { keep: 0.32, shade: pattern });
+  b.part('neckline', kind === 'zip' ? 0x15151b : skin, W.torso, [-0.13, kind === 'zip' ? 0.95 : 1.38, 0.02], [0.13, 1.6, 0.24], 0.0062, (x, y, z) => smax(cloth(x, y, z, -0.0105), max(open(x, y) - 0.004, (kind === 'zip' ? 0.95 : 1.4) - y, -z + 0.02, kind === 'zip' ? y - 1.535 : -9), 0.003), { keep: 0.36 });
+  if (!hood) {
+    b.part('placket', deep, W0, [-0.03, 0.88, 0.05], [0.03, 1.44, 0.25], 0.0048, (x, y, z) => smax(abs(cloth(x, y, z, 0.002)) - 0.0045, max(abs(x) - 0.0165, y - 1.425, hem(0) + 0.004 - y, -z), 0.002), { keep: 0.34 });
+    b.part('studs', 0xf0f0f4, W.torso, [-0.02, 0.95, 0.08], [0.02, 1.42, 0.25], 0.0034, (x, y, z) => { let d = 9; for (let i = 0; i < 5; i++) d = min(d, smax(hypot(x, y - 1.395 + i * 0.095) - 0.007, abs(cloth(x, y, z, 0.007)) - 0.004, 0.002)); return d; }, { keep: 0.4 });
+    b.part('collar', deep, CHEST, [-0.19, 1.41, -0.16], [0.19, 1.61, 0.21], 0.0048, (x0, y, z) => { const x = abs(x0), a = Math.atan2(x, z + 0.015), r = hypot(x, z + 0.015), front = sstep(1.5, 0.5, a), roof = 1.578 - 0.034 * front, foot = mix(1.512, 1.446, sstep(1.25, 0.62, a)), fall = max(0, roof - y); const body = smin(r - 0.08 - fall * (0.5 + 0.12 * front), cloth(x, y, z, 0.009), 0.012), gap = 0.01 + fall * 0.5 - x; return smax(abs(body) - 0.0058, max(y - roof, foot - y, r - mix(0.128, 0.166, front), z > 0 ? gap : -9), 0.0045); }, { keep: 0.42, err: 0.002 });
+    b.part('pocket', deep, CHEST, [0.03, 1.24, 0.05], [0.17, 1.38, 0.24], 0.005, (x, y, z) => smax(abs(cloth(x, y, z, 0.004)) - 0.004, max(abs(x - 0.092) - 0.034, abs(y - 1.31) - 0.04, -z), 0.003), { keep: 0.34 });
+  } else {
+    b.part('collar', deep, CHEST, [-0.18, 1.44, -0.24], [0.18, 1.64, 0.17], 0.0075, (x, y, z) => { const r = hypot(x, z + 0.02), ring = hypot(r - 0.098 - (kind === 'zip' ? 0.01 : 0), (y - 1.53 + 0.32 * z) * 0.8) - 0.021, bag = smax(ell(x, y, z, 0, 1.51, -0.125, 0.125, 0.075, 0.06), -ell(x, y, z, 0, 1.55, -0.1, 0.09, 0.05, 0.03), 0.01); return smin(kind === 'zip' && z > 0 ? smax(ring, 0.03 - abs(x), 0.006) : ring, bag, 0.02); }, { keep: 0.32 });
+    b.part('pocket', deep, W.torso, [-0.16, 0.98, 0.04], [0.16, 1.18, 0.25], 0.0062, (x, y, z) => smax(abs(cloth(x, y, z, 0.006)) - 0.006, max(abs(x) - 0.115 + max(0, y - 1.07) * 0.6, abs(y - 1.075) - 0.075, -z, kind === 'zip' ? 0.03 - abs(x) : -9), 0.005), { keep: 0.32 });
+    b.part('roll', deep, W.skirt, [-R, 0.9, -0.22 * K], [R, 0.98, 0.24 * K], 0.0085, (x, y, z) => smax(cloth(x, y, z, 0.004), abs(y - 0.94) - 0.022, 0.006), { keep: 0.28 });
+    if (kind === 'zip') b.part('studs', 0xd8dce4, W.torso, [-0.09, 0.95, 0.05], [0.09, 1.46, 0.25], 0.004, (x, y, z) => smax(abs(cloth(x, y, z, 0.002)) - 0.005, max(abs(open(x, y)) - 0.0035, 0.96 - y, y - 1.45, -z), 0.002), { keep: 0.36 });
+    else for (const s of [1, -1]) b.part('strap', 0xfff6e4, CHEST, s > 0 ? [0.02, 1.33, 0.06] : [-0.07, 1.33, 0.06], s > 0 ? [0.07, 1.52, 0.24] : [-0.02, 1.52, 0.24], 0.0034, (x, y, z) => { const q = abs(cloth(x, y, z, 0.006)); return smax(hypot(q, abs(x) - 0.043 - 0.004 * sin(y * 40)) - 0.0042, max(1.36 - y, y - 1.5), 0.002); }, { keep: 0.4 });
+  }
+  if (stripes) b.part('placket', stripes, W0, [-R, 0.92, -0.23 * K], [R, 1.5, 0.25 * K], 0.0046, (x, y, z) => { const q = 0.052, m = abs(((x + 9.5 * q) % q + q) % q - q / 2); return smax(abs(cloth(x, y, z, 0.0012)) - 0.0034, max(m - 0.0034, hem(x) + 0.006 - y, y - 1.46), 0.0015); }, { keep: 0.4 });
+  const rolled = sleeve === 'rolled', fat = 1 + (K - 1) * 0.9;
+  if (rolled) for (const s of [1, -1]) {
+    const [l, h] = s > 0 ? [0.1, 0.39] : [-0.39, -0.1];
+    b.part('sleeve', color, W.arm, [l, 1.12, -0.16], [h, 1.63, 0.16], 0.0088, (x0, y, z) => { const x = abs(x0); let d = sph(x, y, z, 0.21, 1.47, -0.01, 0.074 * fat); d = smin(d, cap(x, y, z, [0.228, 1.44, -0.01], [0.236, 1.16, -0.01], 0.067 * fat, 0.06 * fat), 0.04); return max(d + folds(x, y, z, 0.006), 1.155 - y); }, { keep: 0.3, shade: pattern });
+    b.part('roll', deep, W.arm, [l, 1.1, -0.13], [h, 1.24, 0.13], 0.0062, (x, y, z) => { const r = hypot(abs(x) - 0.236, z + 0.01); return min(hypot(r - 0.056 * fat, (y - 1.158) * 0.62) - 0.0125, hypot(r - 0.057 * fat, (y - 1.194) * 0.62) - 0.0115); }, { keep: 0.34 });
+    b.part('arms', skin, W.arm, [l, 0.92, -0.1], [h, 1.2, 0.1], 0.0072, (x0, y, z) => { const x = abs(x0); let d = cap(x, y, z, [0.236, 1.2, -0.01], [0.24, 0.95, -0.002], 0.046 * fat, 0.0275 * fat); d = smin(d, ell(x, y, z, 0.24, 1.1, -0.006, 0.047 * fat, 0.075, 0.049 * fat), 0.03); return max(d, 0.94 - y); }, { keep: 0.34 });
+  } else { for (const s of [1, -1]) { const [l, h] = s > 0 ? [0.1, 0.39] : [-0.39, -0.1]; b.part('sleeve', color, W.arm, [l, 0.96, -0.16], [h, 1.63, 0.16], 0.0092, (x0, y, z) => { const x = abs(x0), p = hood ? 1.1 : 1; let d = sph(x, y, z, 0.208, 1.474, -0.01, 0.075 * fat * p); d = smin(d, cap(x, y, z, [0.226, 1.45, -0.01], [0.236, 1.2, -0.01], 0.067 * fat * p, 0.057 * fat * p), 0.04); d = smin(d, cap(x, y, z, [0.236, 1.2, -0.01], [0.24, 0.98, -0.002], 0.057 * fat * p, 0.046 * p), 0.03); return max(d + folds(x, y, z, 0.007), 0.975 - y); }, { keep: 0.28, shade: pattern }); } cuffs(b, 'cuff', deep, { r: hood ? 0.045 : 0.047, y: 0.98, h: 0.018 }); }
+  if (lanyard) {
+    b.part('lanyard', lanyard, W.torso, [-0.16, 1.14, 0], [0.16, 1.56, 0.27], 0.0052, (x, y, z) => smax(abs(cloth(x, y, z, 0.013)) - 0.0042, max(abs(abs(x) - max(0, (y - 1.19) * 0.31)) - 0.0115, 1.185 - y, y - 1.535, -z), 0.003), { keep: 0.34 });
+    b.part('badge', badge, W.torso, [-0.06, 1.05, 0.05], [0.06, 1.2, 0.27], 0.005, (x, y, z) => smax(abs(cloth(x, y, z, 0.018)) - 0.0045, max(abs(x) - 0.036, abs(y - 1.125) - 0.052, -z), 0.004), { keep: 0.32, shade: (x, y) => (y > 1.155 || (abs(y - 1.1) < 0.006 && abs(x) < 0.024) ? 0.4 : 1) });
+  }
+  if (watch) { b.part('strap', watch, W.arm, [0.17, 0.92, -0.07], [0.31, 0.99, 0.07], 0.004, (x, y, z) => smax(abs(hypot(x - 0.24, z + 0.001) - 0.0335 * mix(1, fat, 0.5) - (rolled ? 0 : 0.014)) - 0.0045, abs(y - 0.965) - 0.0125, 0.003), { keep: 0.42 }); b.part('case', 0x1a1c24, W.arm, [0.25, 0.92, -0.04], [0.32, 1.01, 0.04], 0.0032, (x, y, z) => smax(hypot(y - 0.965, z) - 0.024, abs(x - 0.28 - (rolled ? 0 : 0.014)) - 0.0075, 0.003), { keep: 0.45 }); }
+  hands(b, skin); const L = 1 + (K - 1) * 0.7;
+  b.part('trousers', jeans, W.leg, [-0.27 * L, 0.03, -0.2 * L], [0.27 * L, 1.08, 0.2 * L], 0.0105, (x0, y, z) => { const x = abs(x0); let d = ell(x, y, z, 0, 0.985, 0, 0.158 * L, 0.1, 0.122 * L); d = smin(d, cap(x, y, z, [0.1, 0.92, 0], [0.11, 0.5, 0.006], 0.096 * L, 0.078 * L), 0.03); d = smin(d, cap(x, y, z, [0.11, 0.5, 0.006], [0.114, 0.12, -0.004], 0.078 * L, 0.073 * L), 0.02); return max(d + folds(x, y, z, 0.006), 0.07 - y); }, { keep: 0.28 });
+  shoes(b, shoe, { top: 0.13, k: 1.1 });
+  if (sole) b.part('stripe', sole, W.leg, [-0.2, 0.0, -0.13], [0.2, 0.05, 0.22], 0.006, (x0, y, z) => smax(ell(abs(x0), 0.04, z, 0.112, 0.04, 0.043, 0.062, 0.05, 0.139), abs(y - 0.026) - 0.014, 0.004), { keep: 0.3 });
+}
+const smile = (x, y, z) => cap(x, y, z, [0, 1.6282, 0.1075], [0.03, 1.6335, 0.0995], 0.0018, 0.001);
+
+async function anmol() {
+  const b = new Builder('anmol'); seed = 211; const skin = 0xb57a4e, black = 0x15110f, o = { round: 0.2, jaw: 0.074, chin: 0.026, cheek: 0.036, nose: 0.004, noseTip: 0.0128, wing: 0.0118, fold: 0.0018 };
+  face(b, { skin, iris: 0x4a2a1c, browColor: black, eye: 1.4, shade: stubbleOf(0.68, 0.5, 0.7), o, brow: browArc(0.0010, 1.08, 0.0068, 0.0130), lip: 0xa8604c }); grin(b, 1.12); tache(b, black, 1); frames(b, 0x5a5c66, { w: 0.0345, h: 0.0245, r: 0.009, t: 0.0019 }); tilak.o = o; tilak(b, 0xff8a1c, (x, y) => ell(x, y, 0, 0, 1.768, 0, 0.0062, 0.017, 1));
+  HAIR.curls(b, black, { n: 120, big: 1.04, r: 0.0115, front: 0.55 }); student(b, { skin, color: 0xc4d68a, deep: 0xaec274, trousers: 0x2a2d3c, lanyard: 0x24388c, watch: 0x2a2a30 }); await b.write();
+}
+async function akshat() {
+  const b = new Builder('akshat'); seed = 223; const skin = 0xb87c55, black = 0x131116;
+  face(b, { skin, iris: 0x4a2a1c, browColor: black, eye: 1.55, shade: stubbleOf(0.42, 0.4, 0.3), o: { round: 0.7, jaw: 0.0775, chin: 0.0275, cheek: 0.036, nose: 0.002, noseTip: 0.0122, wing: 0.0112, fold: 0.0012 }, brow: browArc(-0.0005, 1.08, 0.006, 0.0130), lip: 0xb06a58 }); grin(b, 0.92); frames(b, 0x101016, { w: 0.035, h: 0.0265, r: 0.0095, t: 0.0031 });
+  HAIR.side(b, black, { lift: 1.05, dir: -1, wild: 0.012 }); student(b, { skin, color: 0x64204c, deep: 0x4e173b, trousers: 0x23222c, build: 1.05, lanyard: 0x24388c, watch: 0xc9d0dc }); await b.write();
+}
+async function khush() {
+  const b = new Builder('khush'); seed = 227; const skin = 0xb0744a, black = 0x15120f, ink = 0x17181d;
+  face(b, { skin, iris: 0x46281a, browColor: black, eye: 1.35, shade: stubbleOf(0.12, 0.42, 0.12), o: { jaw: 0.064, chin: 0.025, cheek: 0.036, nose: 0.004, noseTip: 0.0124, wing: 0.0115, fold: 0.0014 }, brow: browArc(-0.0030, 1.05, 0.0056, 0.0115), wrinkles: smile, lip: 0xb0705a }); frames(b, 0x101014, { w: 0.034, h: 0.0275, r: 0.021, t: 0.0029 });
+  HAIR.side(b, black, { lift: 0.1 });
+  b.part('cap', ink, rigid('head'), ...hb([-0.14, 1.75, -0.17], [0.14, 1.92, 0.25]), 0.0058, H((x, y, z) => { const dome = smax(smax(ell(x, y, z, 0, 1.775, -0.02, 0.121, 0.125, 0.135), 1.782 + 0.1 * z - y, 0.006), -ell(x, y, z, 0, 1.76, -0.02, 0.1, 0.1, 0.113), 0.004), v = z - 0.085, brim = smax(ell(x, 0, z, 0, 0, 0.085, 0.104, 1, 0.118), abs(y - 1.806 + v * 0.2 + x * x * 2.6) - 0.0062, 0.005); return min(dome, max(brim, 0.075 - z), sph(x, y, z, 0, 1.9, -0.02, 0.011)); }), { keep: 0.34, err: 0.004, shade: (x, y, z) => (z / HS > 0.07 && y / HS > 0 && abs(x) < 0.045 && abs((y - HY) / HS + HY - 1.848) < 0.0075 ? 9 : 1) });
+  student(b, { skin, color: 0x8aa6dc, deep: 0x7893cc, trousers: 0x2b3348, build: 0.95, lanyard: 0x2238c8, sole: 0xf0f0f4 }); await b.write();
+}
+async function keerti() {
+  const b = new Builder('keerti'); seed = 229; const skin = 0xc68c64, hair = 0x2c1a17;
+  face(b, { skin, iris: 0x52301e, browColor: 0x2a1a18, eye: 1.72, lip: 0xc4515a, o: { round: 0.15, jaw: 0.063, chin: 0.0205, cheek: 0.037, nose: -0.004, noseTip: 0.0108, wing: 0.0098, fold: 0.001 }, brow: browArc(0.0010, 1, 0.0042, 0.0130) }); grin(b, 0.86);
+  b.part('gem', 0xffffff, rigid('head'), ...hb([0.005, 1.65, 0.09], [0.03, 1.675, 0.14]), 0.0016, H((x, y, z) => sph(x, y, z, 0.0175, 1.6635, 0.1185, 0.0034)), { keep: 0.6 });
+  HAIR.long(b, hair);
+  for (const s of [1, -1]) b.part('bow', 0xe8203c, rigid('head'), ...hb([s > 0 ? 0.03 : -0.13, 1.8, 0.01], [s > 0 ? 0.13 : -0.03, 1.89, 0.1]), 0.0036, H((x, y, z) => { const X = (abs(x) - 0.078) * 0.85 - (y - 1.843) * 0.5, Y = (y - 1.843) * 0.85 + (abs(x) - 0.078) * 0.5; return min(ell(abs(X), Y, z, 0.0205, 0, 0.052, 0.0195, 0.0125 , 0.009), sph(X, Y, z, 0, 0, 0.056, 0.0085)); }), { keep: 0.42 });
+  student(b, { skin, color: 0x7c1a2c, deep: 0x641322, trousers: 0xeadfc8, build: 0.93, bust: 0.012, lanyard: 0x24388c, shoe: 0xf4f0ea, sole: 0xffa0b4 });
+  await b.write();
+}
+async function utkarsh() {
+  const b = new Builder('utkarsh'); seed = 233; const skin = 0xa66c46, black = 0x121014, o = { jaw: 0.068, chin: 0.026, cheek: 0.036, nose: 0.003, noseTip: 0.0126, wing: 0.0118, fold: 0.0012 };
+  face(b, { skin, iris: 0x3e2418, browColor: black, eye: 1.32, shade: stubbleOf(0.1, 0.45, 0.4), o, brow: browArc(-0.0040, 1.05, 0.0062, 0.0105), wrinkles: mouth(0.03), lip: 0xa0604c }); goatee(b, black, 0.85); frames(b, 0x1f6f70, { w: 0.0345, h: 0.0235, r: 0.008, t: 0.0026 }); tilak.o = o; tilak(b, 0xd8242c, (x, y) => ell(x, y, 0, 0, 1.75, 0, 0.0052, 0.014, 1));
+  HAIR.fringe(b, black, { skew: 0.24, long: 0.2 });
+  student(b, { skin, kind: 'hoodie', color: 0xd19a26, deep: 0xb48118, trousers: 0x39435a, lanyard: 0x2c5cb8, shoe: 0xf0f0f2, sole: 0xffffff });
+  await b.write();
+}
+async function kushal() {
+  const b = new Builder('kushal'); seed = 239; const skin = 0xae744c, black = 0x141014;
+  face(b, { skin, iris: 0x422618, browColor: black, eye: 1.42, shade: stubbleOf(0.3, 0.5, 0.6), o: { jaw: 0.0655, chin: 0.026, cheek: 0.035, nose: 0.004, noseTip: 0.0126, wing: 0.0116, fold: 0.0014 }, brow: browArc(-0.0010, 1.08, 0.0066, 0.0120) });
+  b.part('lips', 0xb85c58, rigid('head'), ...hb([-0.05, 1.59, 0.07], [0.05, 1.655, 0.14]), 0.0022, H((x, y, z) => smax(min(ell(x, y, z, 0, 1.6365, 0.1005, 0.0265, 0.0082, 0.0135), ell(x, y, z, 0, 1.6215, 0.0995, 0.0235, 0.0098, 0.0145)), -cap(x, y, z, [-0.03, 1.6292, 0.119], [0.03, 1.6292, 0.119], 0.0028), 0.002)), { keep: 0.42 }); tache(b, black, 1.05); goatee(b, black, 1.1);
+  frames(b, 0xc8ccd6, { w: 0.0365, h: 0.0285, r: 0.0165, t: 0.0024, at: 1.692, sag: 0.16 }); HAIR.fringe(b, black, { skew: 0.1, long: 0.3, puff: 1.1, wave: 0.07 });
+  student(b, { skin, color: 0x23263a, deep: 0x1a1c2c, stripes: 0x7c86b0, trousers: 0x17171d, build: 0.94, lanyard: 0xd42a34, shoe: 0x20202b, sole: 0xf0f0f4, watch: 0xc9d0dc });
+  for (const s of [1, -1]) b.part('pods', 0xffffff, rigid('head'), ...hb([s > 0 ? 0.09 : -0.13, 1.63, -0.02], [s > 0 ? 0.13 : -0.09, 1.71, 0.04]), 0.0026, H((x, y, z) => smin(sph(abs(x), y, z, 0.111, 1.686, 0.005, 0.0105), cap(abs(x), y, z, [0.113, 1.684, 0.009], [0.11, 1.654, 0.016], 0.0048), 0.004)), { keep: 0.5 });
+  await b.write();
+}
+async function madhav() {
+  const b = new Builder('madhav'); seed = 241; const skin = 0xb27a52, black = 0x121014, o = { round: 1, jaw: 0.08, chin: 0.028, cheek: 0.037, nose: 0.003, noseTip: 0.0128, wing: 0.0116, fold: 0.0012 };
+  face(b, { skin, iris: 0x4a2c1c, browColor: black, eye: 1.45, shade: stubbleOf(0.14, 0.4, 0.2), o, brow: browArc(0.0000, 1.08, 0.0062, 0.0125), wrinkles: smile, lip: 0xb0685a }); tache(b, black, 0.9); frames(b, 0x15151b, { w: 0.0355, h: 0.0285, r: 0.02, t: 0.0024 }); tilak.o = o; tilak(b, 0xd8242c, (x, y) => ell(x, y, 0, 0, 1.762, 0, 0.0048, 0.017, 1));
+  HAIR.mane(b, black); student(b, { skin, color: 0xf2e8d4, deep: 0xe6dac2, stripes: 0x2c3a66, trousers: 0x2a3142, build: 1.36, lanyard: 0xd42a34, watch: 0xc9d0dc }); await b.write();
+}
+async function kushagra() {
+  const b = new Builder('kushagra'); seed = 251; const skin = 0xa66d48, black = 0x130f10;
+  face(b, { skin, iris: 0x40261a, browColor: black, eye: 1.4, shade: stubbleOf(0.72, 0.6, 0.72), o: { jaw: 0.068, chin: 0.026, cheek: 0.0355, nose: 0.004, noseTip: 0.0124, wing: 0.0114, fold: 0.0014 }, brow: browArc(-0.0010, 1.06, 0.0064, 0.0120), wrinkles: smile, lip: 0xa8644e }); tache(b, black, 1); frames(b, 0x181820, { w: 0.0345, h: 0.0245, r: 0.0095, t: 0.0026 });
+  HAIR.curls(b, black, { n: 150, big: 1.24, r: 0.0165, front: 0.42 }); student(b, { skin, color: 0xf1ead2, deep: 0xe2d9bc, trousers: 0x17171d, build: 0.95, sleeve: 'rolled', tuck: true, lanyard: 0x4c78d8, badge: 0x6a3aa8, watch: 0x1a1a20 });
+  b.part('belt', 0x241a16, W.skirt, [-0.2, 0.96, -0.17], [0.2, 1.04, 0.18], 0.0075, (x, y, z) => smax((hypot(x / 0.17, z / 0.136) - 1) * 0.136, abs(y - 1.0) - 0.018, 0.005), { keep: 0.3 }); await b.write();
+}
+async function abhishek() {
+  const b = new Builder('abhishek'); seed = 257; const skin = 0xc48a60, brown = 0x2a1914;
+  face(b, { skin, iris: 0x5a341e, browColor: 0x221512, eye: 1.52, shade: stubbleOf(0.06, 0.12, 0.05), o: { round: 0.35, jaw: 0.0725, chin: 0.0265, cheek: 0.037, nose: 0.002, noseTip: 0.0118, wing: 0.0108, fold: 0.002 }, brow: browArc(0.0020, 1.06, 0.0056, 0.0130), lip: 0xb86a5c }); grin(b, 1.15);
+  HAIR.fringe(b, brown, { skew: -0.3, long: 0.3, puff: 1.03 }); student(b, { skin, kind: 'zip', color: 0x1f8a48, deep: 0x176c38, trousers: 0x2a2d3a, shoe: 0xf0f0f2, sole: 0xffffff, watch: 0x1a1a20 }); await b.write();
+}
+
+const sculptors = { anmol, akshat, khush, keerti, utkarsh, kushal, madhav, kushagra, abhishek, hawking, ramanujan, ravan, gupta, newton, einstein, galileo, raman, archimedes, curie, tesla, noether, aryabhata, bhaskara, sushruta, patanjali };
 const only = process.argv.slice(2);
 if (only.length === 1) await sculptors[only[0]]();
 else {

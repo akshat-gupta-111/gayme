@@ -32,17 +32,17 @@ export function put(ui: UI, cls: string, html: string): HTMLElement {
 export const click = (e: HTMLElement, a: string, fn: () => void) => { const b = e.querySelector<HTMLElement>(`[data-a="${a}"]`); if (b) b.onclick = fn; };
 
 export function title(ui: UI, start: () => void): void {
-  const e = put(ui, 'title', `<h1><span>Gayme</span></h1><button class="press" data-a="start"><b>${touch.matches ? 'Tap to start' : 'Press any key'}</b></button><p>Great scientists. The laws of physics are the attacks.</p>`);
+  const e = put(ui, 'title', `<img class="mark" src="/logo.svg" alt="" width="150" height="150"><h1><span>Gayme</span></h1><button class="press" data-a="start"><b>${touch.matches ? 'Tap to start' : 'Press any key'}</b></button><p>Nine friends. One cup. Zero dignity.</p>`);
   let done = false; const go = () => { if (done) return; done = true; removeEventListener('keydown', key); start(); };
   const key = (k: KeyboardEvent) => { if (!e.isConnected) { removeEventListener('keydown', key); return; } if (k.metaKey || k.ctrlKey || k.altKey || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(k.key) || /^F\d+$/.test(k.key)) return; k.preventDefault(); go(); };
   addEventListener('keydown', key); e.onclick = go;
 }
 
 export function modes(ui: UI, s: Save, h: IconHooks & { solo(): void; two(): void; back(): void; story(): void; resume(): void }): void {
-  const e = put(ui, 'modes', `<header><h2>Choose a mode</h2><div class="icons"><button class="ico" data-a="how">How to play</button><button class="ico keysbtn" data-a="controls">Controls</button><button class="ico" data-a="codex">Cheat sheet of rules</button><button class="ico" data-a="story">Watch story</button><button class="ico" data-a="sound" aria-pressed="${s.sound}">Sound ${s.sound ? 'on' : 'off'}</button></div></header>${s.run ? resumeStrip(s.run) : ''}
+  const e = put(ui, 'modes', `<header><h2>Choose a mode</h2><div class="icons"><button class="ico" data-a="how">How to play</button><button class="ico keysbtn" data-a="controls">Controls</button><button class="ico" data-a="codex">Cheat sheet of rules</button><button class="ico" data-a="sound" aria-pressed="${s.sound}">Sound ${s.sound ? 'on' : 'off'}</button></div></header>${s.run ? resumeStrip(s.run) : ''}
     <div class="cards">
       <button class="card" data-a="solo" style="--c:var(--${s.side})"><span class="art">${face(s.side)}</span><span class="txt"><b>Solo</b><small>Play your character’s story. Every rival you beat joins your team.</small><em>${RANKS[rankOf(s.rating)]}</em></span></button>
-      <button class="card duo" data-a="two" style="--c:var(--newton);--d:var(--einstein)"><span class="art">${face('newton')}${face('einstein')}</span><span class="txt"><b>Two players</b><small>Fight a stranger online, or a friend with a code. One player on each computer or phone.</small><em>Everyone unlocked</em></span></button>
+      <button class="card duo" data-a="two" style="--c:var(--keerti);--d:var(--abhishek)"><span class="art">${face('keerti')}${face('abhishek')}</span><span class="txt"><b>Two players</b><small>Fight a stranger online, or a friend with a code. One player on each computer or phone.</small><em>Everyone unlocked</em></span></button>
     </div><footer><button class="ico" data-a="back">Back</button></footer>`);
   e.classList.toggle('waits', !!s.run); click(e, 'resume', h.resume); click(e, 'solo', h.solo); click(e, 'two', h.two); click(e, 'back', h.back); click(e, 'how', h.how); click(e, 'codex', h.codex); click(e, 'controls', h.controls); click(e, 'story', h.story);
   click(e, 'sound', () => { h.sound(); const b = $('[data-a=sound]', e); b.textContent = `Sound ${s.sound ? 'on' : 'off'}`; b.setAttribute('aria-pressed', String(s.sound)); });
@@ -55,7 +55,7 @@ function walk(e: HTMLElement): void {
   cards[0].focus({ preventScroll: true });
 }
 
-/** A new player's first choice: fourteen characters, each with a story of the same length. */
+/** A new player's first choice: nine characters, each with a story of the same length. */
 export function starter(ui: UI, at: FighterId, h: { pick(id: FighterId): void; go(): void; back(): void }): void {
   const T = STORIES[at], first = !ui.layer.querySelector('.starter');
   const e = put(ui, 'starter', `<header><h2>Who are you?</h2><button class="ico" data-a="back">Other modes</button></header>
@@ -148,9 +148,9 @@ export function places(ui: UI, o: { picked: PlaceId; choosing: boolean; title: s
 
 export function verdict(ui: UI, v: Versus, o: { won: boolean; rounds: [number, number]; words: string }, h: { again(): void; select(): void; leave(): void }): void {
   const me = v.side, foe = NAME[v.picks[v.rival]], mirror = v.picks[0] === v.picks[1];
-  const s = ui.sheet('Result', `<h2>${o.won ? 'Q.E.D.' : 'Refuted'}</h2><p class="sub">${o.won ? `You beat ${mirror ? `the other ${foe}` : foe}` : `${mirror ? `The other ${foe}` : foe} beat you`}, ${Math.max(...o.rounds)} rounds to ${Math.min(...o.rounds)}.</p>${o.words}
+  const s = ui.sheet('Result', `<h2>${o.won ? 'Khatam!' : 'Oh no!'}</h2><p class="sub">${o.won ? `You beat ${mirror ? `the other ${foe}` : foe}` : `${mirror ? `The other ${foe}` : foe} beat you`}, ${Math.max(...o.rounds)} rounds to ${Math.min(...o.rounds)}.</p>${o.words}
     <div class="score"><div style="--c:var(--${v.picks[me]})">${face(v.picks[me])}<b>${v.score[me]}</b><small>You</small></div><span>matches</span><div style="--c:var(--${v.picks[v.rival]})">${face(v.picks[v.rival])}<b>${v.score[v.rival]}</b><small>Other player</small></div></div>
-    <p class="sub asked" role="status"></p><div class="acts"><button class="btn" data-a="again">Rematch</button><button class="btn alt" data-a="select">Change scientists</button><button class="btn alt" data-a="leave">Leave</button></div>`);
+    <p class="sub asked" role="status"></p><div class="acts"><button class="btn" data-a="again">Rematch</button><button class="btn alt" data-a="select">Change fighters</button><button class="btn alt" data-a="leave">Leave</button></div>`);
   s.classList.add('verdict'); click(s, 'again', h.again); click(s, 'select', h.select); click(s, 'leave', h.leave); $('[data-a=again]', s).focus({ preventScroll: true }); verdictState(ui, v);
 }
 /** who has asked for a rematch so far */

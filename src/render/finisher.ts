@@ -6,6 +6,7 @@ import { apple, cup, glow } from './helper';
 import { ball, bar, box, canvasTex, cyl, paint, ring, type Geo } from './kit';
 import { MAT as M } from './textures';
 import { celMaterial } from './toon';
+import { GANG_GAGS } from './gangScenes';
 
 /**
  * The joke after the last knock-out. The winner's work has one more word for the loser. It is a picture only: the match is already decided,
@@ -16,6 +17,7 @@ interface Gag { way: Way; title: string; sub: string; n?: number; S?: () => Geo[
 const fur = (n: number, len: number, c: number, wild: number): Geo[] => Array.from({ length: n }, (_, i) => { const y = 1 - (i / n) * 1.05, a = i * 2.4, r = Math.sqrt(Math.max(0, 1 - y * y)), d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), l = len * (1 + wild * Math.sin(i * 7.3)); return paint(new THREE.ConeGeometry(0.075, l, 5).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(d.x * 0.2, d.y * 0.2 - 0.05, d.z * 0.2), c, M.hair); });
 const book = (y: number, c: number, a: number): Geo[] => [box(0.42, 0.09, 0.3, 0, y, 0, c, M.leather, a), box(0.4, 0.06, 0.31, 0.015, y, 0.005, 0xf4ecd8, M.linen, a)];
 export const GAGS: Record<FighterId, Gag> = {
+  ...GANG_GAGS,
   newton: { way: 'drop', title: 'One last apple', sub: 'Gravity always gets the last word', S: () => apple(0.24) },
   galileo: { way: 'drop', title: 'Heavy or light?', sub: 'It lands on you either way', S: () => [ball(0.27, 0, 0, 0, 0x3a3f4a, M.iron, 16)] },
   einstein: { way: 'wear', title: 'Relatively bad hair day', sub: 'It happens at high speeds', S: () => fur(46, 0.3, 0xf2f2f6, 0.35) },

@@ -2,6 +2,7 @@ import { answerTo, type Input, type Law } from '../sim/types';
 import type { Fight } from '../sim/fight';
 import { bossWants } from './boss';
 import { SpiritSense } from './spirit';
+import { isGang } from '../sim/gangData';
 import { combosOf, type Combo } from '../sim/combos';
 import { PLAIN, type Temper } from '../meta/nature';
 import { BRAIN, DT, GIANT, GRIP, MOVES, PULSES, VERBOX, WALL } from '../sim/tuning';
@@ -88,6 +89,8 @@ export class Bot {
     if (this.spirit.wants(s, me, this.level, p)) { inp.ult = true; return inp; }
 
     /* --- notice things, late --- */
+    // with the sun in its eyes, or no light at all, it misses most of what is coming
+    if ((me.blind > 0 || me.dark > 0) && op.castId !== this.seenCast && p() < 0.75) { this.seenCast = op.castId; this.react = null; }
     if (op.castId !== this.seenCast && (op.state === 'cast' || op.state === 'ultcast' || op.state === 'spcast')) {
       this.seenCast = op.castId;
       const at = this.now + k.reaction * lerp(0.85, 1.25, p());
@@ -115,7 +118,7 @@ export class Bot {
     const aid = s.aids[op.side]; if (aid && !this.seenAid) this.react = p() < k.guard + 0.15 ? { at: this.now + k.reaction * 0.6, kind: 'guard' } : this.react; this.seenAid = !!aid;
 
     /* --- the butterfly shows each dive in advance: guard that one, or not --- */
-    if (op.shield > 0) {
+    if (op.shield > 0 && !isGang(op.id)) {
       const v = s.entities.find((e) => e.kind === 'verbox' && e.owner === op.side && e.hits < VERBOX.dives);
       if (v && v.amp - v.t < Math.min(0.3, VERBOX.warn - k.reaction * 0.5) && this.dive !== v.hits && s.canAct(me)) { this.dive = v.hits; if (p() < k.guard) this.guardUntil = Math.max(this.guardUntil, this.now + 0.4); }
     } else this.dive = -1;
@@ -171,6 +174,9 @@ export class Bot {
     if (this.planT <= 0) this.choose(s, dist);
     if (!s.canAct(me)) return inp;
 
+    // earpods in, or a priest: wait it out. The one inside enjoys it to the end
+    if (isGang(me.id) && me.shield > 0.25) { inp.move = dist < 3 && Math.abs(me.x) < WALL - 0.6 && me.id === 'kushal' ? -to : dist > 1.6 && me.id === 'abhishek' ? to : 0; return inp; }
+    if (isGang(op.id) && op.shield > 0.3 && this.level >= 2) { inp.move = dist < 2.4 && Math.abs(me.x) < WALL - 0.4 ? -to : 0; return inp; }
     const helpless = op.state === 'frozen' || op.state === 'stagger' || op.dilate > 0;
     if ((helpless || me.shield > 0) && this.level > 0) this.plan = 'press';
     switch (this.plan) {

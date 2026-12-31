@@ -1,4 +1,5 @@
 import type { Law, LawKey } from '../sim/types';
+import { GANG_LAWS, GANG_QUESTIONS } from './gang';
 
 export interface LawInfo {
   key: LawKey; law: Law | null; shout: string; move: string; formula: string; name: string; year: string;
@@ -16,6 +17,7 @@ export const WHY: Record<Law, string> = {
 };
 
 export const LAWS: Record<LawKey, LawInfo> = {
+  ...GANG_LAWS,
   'gupta.force': {
     key: 'gupta.force', law: 'force', shout: 'Ship it!', move: 'Chip burst', formula: 'N = N₀ · 2^(t/2)', name: 'Moore’s law', year: '1965', short: 'Doubling',
     plain: 'The number of parts on a computer chip doubles about every two years.',
@@ -531,6 +533,7 @@ export const LAW_KEYS = Object.keys(LAWS) as LawKey[];
 
 export interface Question { key: LawKey; q: string; a: [string, string, string]; right: 0 | 1 | 2 }
 export const QUESTIONS: Question[] = [
+  ...GANG_QUESTIONS,
   { key: 'ravan.force', q: 'The same push on half the area gives…', a: ['Half the pressure', 'The same pressure', 'Twice the pressure'], right: 2 },
   { key: 'ravan.force', q: 'Snowshoes stop you sinking because they…', a: ['Make you lighter', 'Spread your weight', 'Melt the snow'], right: 1 },
   { key: 'ravan.field', q: 'On the Moon your mass is…', a: ['A sixth of what it is here', 'The same as here', 'Zero'], right: 1 },

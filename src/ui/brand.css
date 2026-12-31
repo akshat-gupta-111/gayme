@@ -1,9 +1,8 @@
-/* The logo: the box that ends a proof, cut in two by one strike. Same shapes as public/logo.svg. */
-#boot .logo { width: clamp(84px, 15vmin, 132px); height: auto; overflow: visible; }
-#boot .logo .l { fill: #ff5a36; animation: part-l .5s .3s cubic-bezier(.2, 1.4, .4, 1) backwards; }
-#boot .logo .r { fill: #f8edd3; animation: part-r .5s .3s cubic-bezier(.2, 1.4, .4, 1) backwards; }
-#boot .logo .cut { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: 100% 0; animation: strike .34s .16s ease-out; }
-@keyframes part-l { from { transform: translate(1.6px, 3px); } }
-@keyframes part-r { from { transform: translate(-1.6px, -3px); } }
-@keyframes strike { 0% { opacity: 1; transform: scale(0); } 55% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
-@media (prefers-reduced-motion: reduce) { #boot .logo * { animation: none !important; } }
+/* The logo: the four buttons of a gamepad, cut out of one rainbow. Same shapes as public/logo.svg. */
+#boot .logo { width: clamp(104px, 20vmin, 172px); height: auto; overflow: visible; }
+.logo .b { transform-box: fill-box; transform-origin: 50% 50%; }
+#boot .logo .b { animation: press .46s cubic-bezier(.2, 1.7, .4, 1) backwards, bounce 1.5s 1s ease-in-out infinite; }
+#boot .logo .t { animation-delay: .08s, 1s; } #boot .logo .o { animation-delay: .2s, 1.14s; } #boot .logo .x { animation-delay: .32s, 1.28s; } #boot .logo .s { animation-delay: .44s, 1.42s; }
+@keyframes press { from { transform: scale(0) rotate(-50deg); } }
+@keyframes bounce { 0%, 30%, 100% { transform: none; } 12% { transform: scale(.84); } 20% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .logo .b { animation: none !important; } }

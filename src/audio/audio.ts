@@ -2,7 +2,8 @@ import type { FighterId } from '../sim/types';
 import { SR } from './music';
 import { STRIKE_VOICE, type Material } from './voices';
 
-export type Sound = 'roar' | 'stomp' | 'laugh' | 'clap' | 'whoosh' | 'hit' | 'heavy' | 'block' | 'parry' | 'counter' | 'force' | 'field' | 'frame' | 'ult' | 'boom' | 'jump' | 'ui' | 'nope' | 'ko' | 'win' | 'lose' | 'clash' | 'round' | 'right' | 'wrong' | 'train' | 'freeze' | 'photon' | 'tick' | 'smash' | 'zap' | 'splash' | 'chime' | 'clang' | 'geiger' | 'bees' | 'bell' | 'scene' | 'prism' | 'pendulum' | 'coil' | 'rotor' | 'ray' | 'veil' | 'arrow' | 'lute' | 'needle' | 'turning';
+export type Sound = 'roar' | 'stomp' | 'laugh' | 'clap' | 'whoosh' | 'hit' | 'heavy' | 'block' | 'parry' | 'counter' | 'force' | 'field' | 'frame' | 'ult' | 'boom' | 'jump' | 'ui' | 'nope' | 'ko' | 'win' | 'lose' | 'clash' | 'round' | 'right' | 'wrong' | 'train' | 'freeze' | 'photon' | 'tick' | 'smash' | 'zap' | 'splash' | 'chime' | 'clang' | 'geiger' | 'bees' | 'bell' | 'scene' | 'prism' | 'pendulum' | 'coil' | 'rotor' | 'ray' | 'veil' | 'arrow' | 'lute' | 'needle' | 'turning'
+  | 'burp' | 'fart' | 'coin' | 'reels' | 'pop' | 'squeak' | 'paint' | 'squirt' | 'trumpet' | 'paper' | 'scribble' | 'snore' | 'sob' | 'speech' | 'howl' | 'giggle' | 'fly' | 'bubbles' | 'gloom' | 'iron' | 'aww' | 'slap' | 'sweep' | 'pluck' | 'scooty' | 'crash' | 'song' | 'cash' | 'pods';
 
 /** All sound is synthesised: no downloads. Each place has its own music (music.ts), each character their own blows and breath (voices.ts). */
 type Wave = OscillatorType;
@@ -121,6 +122,37 @@ export class Audio {
       case 'lute': for (const [i, f] of [220, 330, 440, 554].entries()) T(f, f * 0.998, 0.45, 0.14, 'triangle', i * 0.035); break;
       case 'needle': T(3136, 3130, 0.3, 0.1); H(5200, 7600, 0.1, 0.24, 5); break;
       case 'turning': T(147, 294, 0.6, 0.16, 'triangle'); T(220, 440, 0.6, 0.1, 'triangle'); H(260, 900, 0.6, 0.22, 1.2); break;
+      // the gang. Everything a body can do, and a few things it should not
+      case 'burp': for (let i = 0; i < 9; i++) T(92 + Math.sin(i * 1.9) * 26, 64, 0.075, 0.5, 'sawtooth', i * 0.055); H(340, 190, 0.55, 0.5, 2.2); T(150, 58, 0.55, 0.3, 'square'); break;
+      case 'fart': for (let i = 0; i < 16; i++) { const f = 118 - i * 3 + (i % 3) * 17; T(f, f * 0.8, 0.045, 0.52, 'sawtooth', i * 0.047); H(f * 4, f * 3, 0.03, 0.3, 3, 'bandpass', i * 0.047); } T(190, 420, 0.14, 0.24, 'square', 0.78); break;
+      case 'coin': T(2093, 2093, 0.07, 0.2, 'square'); T(3136, 3130, 0.42, 0.2, 'triangle', 0.07); break;
+      case 'reels': for (let i = 0; i < 15; i++) T(700 + (i % 3) * 190, 700, 0.03, 0.15, 'square', i * 0.085); for (const [i, f] of [784, 988, 1175, 1568].entries()) T(f, f, 0.2, 0.2, 'triangle', 1.3 + i * 0.06); break;
+      case 'pop': T(320, 1250, 0.07, 0.5); H(2600, 900, 0.04, 0.3, 1.5); break;
+      case 'squeak': T(1300, 2300, 0.13, 0.17); T(2300, 1500, 0.15, 0.15, 'sine', 0.13); T(1900, 2900, 0.2, 0.12, 'sine', 0.28); break;
+      case 'paint': H(1300, 3000, 0.24, 0.5, 0.7); T(260, 80, 0.22, 0.4); for (let i = 0; i < 4; i++) T(600 + i * 130, 1100 + i * 90, 0.05, 0.13, 'sine', 0.1 + i * 0.06); break;
+      case 'squirt': T(120, 420, 0.42, 0.35, 'sawtooth'); H(300, 1400, 1.35, 0.7, 0.8, 'bandpass', 0.38); H(900, 260, 1.2, 0.4, 0.8, 'lowpass', 0.45); for (let i = 0; i < 12; i++) T(90 + (i % 4) * 22, 60, 0.07, 0.34, 'sawtooth', 0.42 + i * 0.1); break;
+      case 'trumpet': for (const [m, v] of [[1, 0.24], [2.02, 0.16], [3.1, 0.1]] as const) { T(330 * m, 640 * m, 0.22, v, 'sawtooth'); T(640 * m, 470 * m, 0.45, v, 'sawtooth', 0.2); } H(1500, 2600, 0.6, 0.22, 2); break;
+      case 'paper': for (let i = 0; i < 6; i++) H(3400 + (i % 3) * 1200, 2200, 0.05, 0.4, 1.1, 'bandpass', i * 0.05); break;
+      case 'scribble': for (let i = 0; i < 5; i++) H(i % 2 ? 4200 : 3000, i % 2 ? 3000 : 4200, 0.06, 0.32, 2.4, 'bandpass', i * 0.065); break;
+      case 'snore': for (const o of [0, 1.25]) { for (let i = 0; i < 9; i++) T(74 + i * 2, 66, 0.06, 0.34, 'sawtooth', o + i * 0.055); H(420, 760, 0.5, 0.2, 2.4, 'bandpass', o); T(900, 520, 0.42, 0.07, 'sine', o + 0.62); } break;
+      case 'sob': for (const [i, f] of [620, 780, 700, 830].entries()) { for (let k = 0; k < 4; k++) T(f * (k % 2 ? 0.93 : 1.05), f * (k % 2 ? 1.05 : 0.93), 0.095, 0.24, 'sawtooth', i * 0.42 + k * 0.09); H(f * 2.2, f * 1.7, 0.36, 0.24, 5, 'bandpass', i * 0.42); } T(58, 30, 1.7, 0.75); break;
+      case 'speech': for (const [i, f] of [190, 230, 170, 250, 150].entries()) { T(f, f * 0.86, 0.085, 0.24, 'sawtooth', i * 0.1); H(f * 5, f * 7, 0.08, 0.3, 5, 'bandpass', i * 0.1); } break;
+      case 'howl': T(760, 2500, 0.55, 0.2, 'sine'); T(2500, 2560, 0.55, 0.22, 'triangle', 0.5); T(120, 70, 0.6, 0.5, 'square', 0.5); break;
+      case 'giggle': for (let i = 0; i < 8; i++) T(620 + (i % 2) * 130 - i * 16, 780 + (i % 2) * 120 - i * 18, 0.065, 0.2, 'triangle', i * 0.088); break;
+      case 'fly': for (let i = 0; i < 12; i++) { const f = 205 + Math.sin(i * 1.3) * 32; T(f, f * 1.1, 0.13, 0.22, 'sawtooth', i * 0.11); T(f * 2.02, f * 2.1, 0.13, 0.08, 'square', i * 0.11); if (i > 3) { T(150, 128, 0.055, 0.3, 'sawtooth', i * 0.11); H(520, 380, 0.055, 0.35, 4, 'bandpass', i * 0.11); } } break;
+      case 'bubbles': for (let i = 0; i < 9; i++) T(300 + (i * 137) % 420, 800 + (i * 91) % 500, 0.07, 0.17, 'sine', i * 0.06); break;
+      case 'gloom': for (const [f, v] of [[55, 0.5], [65.4, 0.4], [77.8, 0.34], [110, 0.2]] as const) T(f, f * 0.94, 1.9, v, 'sawtooth'); H(900, 90, 1.8, 0.5, 0.8, 'lowpass'); break;
+      case 'iron': T(180, 90, 0.2, 0.5, 'square'); T(890, 860, 0.35, 0.2, 'triangle'); H(700, 1800, 0.2, 0.3, 1.2); break;
+      case 'aww': T(420, 640, 0.18, 0.17, 'triangle'); T(640, 380, 0.45, 0.17, 'triangle', 0.17); for (const [i, f] of [1047, 1319, 1568].entries()) T(f, f, 0.3, 0.1, 'sine', i * 0.07); break;
+      case 'slap': for (let i = 0; i < 5; i++) { H(2300, 800, 0.05, 0.7, 0.8, 'bandpass', 0.1 + i * 0.17); T(240, 110, 0.05, 0.36, 'triangle', 0.1 + i * 0.17); } break;
+      case 'sweep': for (let i = 0; i < 3; i++) H(i % 2 ? 4600 : 2000, i % 2 ? 2000 : 4600, 0.19, 0.42, 0.9, 'bandpass', i * 0.24); break;
+      case 'pluck': for (let i = 0; i < 4; i++) { T(900 + i * 130, 420, 0.045, 0.3, 'triangle', i * 0.075); H(5200, 3000, 0.02, 0.35, 2, 'bandpass', i * 0.075); } break;
+      case 'scooty': for (let i = 0; i < 20; i++) T(88 + i * 6, 70 + i * 6, 0.05, 0.32, 'sawtooth', i * 0.044); for (const o of [0.15, 0.42]) { T(740, 735, 0.17, 0.2, 'square', o); T(932, 926, 0.17, 0.17, 'square', o); } break;
+      case 'crash': T(110, 26, 0.7, 1); for (const [i, f] of [523, 1370, 2210, 3170].entries()) T(f, f * 0.97, 0.6 - i * 0.08, 0.2, 'square', i * 0.03); H(4200, 300, 0.6, 0.9, 0.6, 'lowpass'); for (let i = 0; i < 4; i++) T(1500 - i * 170, 1200, 0.09, 0.16, 'triangle', 0.4 + i * 0.13); break;
+      // three neighbouring notes, all of them wrong, with a vibrato that has given up
+      case 'song': for (const [i, f] of [311, 370, 277, 349].entries()) for (let k = 0; k < 4; k++) { const w = k % 2 ? 0.9 : 1.11; T(f * w, f / w, 0.09, 0.26, 'sawtooth', i * 0.34 + k * 0.083); T(f * w * 1.44, (f / w) * 1.4, 0.09, 0.13, 'square', i * 0.34 + k * 0.083); } H(900, 2600, 1.3, 0.2, 4); break;
+      case 'cash': for (let i = 0; i < 7; i++) H(4200, 2600, 0.03, 0.4, 1.4, 'bandpass', 0.5 + i * 0.05); T(1568, 1568, 0.1, 0.2, 'square', 0.05); T(2093, 2090, 0.5, 0.2, 'triangle', 0.15); T(1047, 1047, 0.5, 0.16, 'triangle', 0.15); break;
+      case 'pods': T(523, 523, 0.1, 0.18); T(784, 784, 0.25, 0.18, 'sine', 0.1); H(5000, 200, 0.4, 0.28, 0.8, 'lowpass', 0.1); break;
       case 'tick': T(1200, 1100, 0.03, 0.12, 'square'); break;
       case 'nope': T(170, 130, 0.12, 0.2, 'square'); break;
       case 'clash': T(80, 240, 2.4, 0.3, 'sawtooth'); H(400, 3000, 2.4, 0.25, 0.7); break;

@@ -1,5 +1,6 @@
 import type { FighterId } from '../sim/types';
 import type { PropName } from './props';
+import { GANG_SCENES } from '../meta/gangStories';
 
 /** what a character can do in a scene; the poses are in acts.ts */
 export type Act = 'think' | 'point' | 'up' | 'look' | 'read' | 'write' | 'offer' | 'explain' | 'stir' | 'bow' | 'still' | 'refuse' | 'sad' | 'cheer' | 'kneel' | 'hold';
@@ -12,6 +13,7 @@ export interface Beat { act: Act; /** the rival acts, not the player's character
  * The rows are in the order of the chapters as played.
  */
 const S: Record<Exclude<FighterId, 'ravan'>, string> = {
+  ...GANG_SCENES,
   gupta: `
     look clock | think! clocks | hold! suitcase
     think apple | refuse! apple | offer! book

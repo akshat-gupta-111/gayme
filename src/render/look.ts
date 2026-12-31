@@ -1,4 +1,5 @@
 import type { FighterId } from '../sim/types';
+import { GANG_LOOK } from './gangVenues';
 
 type C = [r: number, g: number, b: number];
 type Ctx = CanvasRenderingContext2D;
@@ -24,7 +25,7 @@ const tracks = (col: string, n: number, seed: number) => (c: Ctx, S: number) => 
 };
 const DUST = [0xfff2d0, 0xffe0a0, 0xffffff];
 
-export const LOOK: Record<FighterId, Look> = {
+export const LOOK: Record<FighterId, Look> = { ...GANG_LOOK,
   gupta: { gloss: 0.62, wet: 0.35, fog: { k: 0.5, color: [0.2, 0.42, 0.95], high: 2.6, shafts: 0.35 }, top: [0.94, 1.0, 1.14], low: [0.9, 1.0, 1.12], shade: [0.0, 0.02, 0.06], punch: 0.2, motes: { kind: 'bit', n: 150, colors: [0x6fd8ff, 0x3a8cff, 0xffffff] }, glow: tracks('#2fa8ff', 15, 71), pulse: 1.4 },
   newton: { gloss: 0.12, wet: 0.3, fog: { k: 0.16, color: [1.0, 0.95, 0.74], high: 3.4, shafts: 1 }, top: [1.05, 1.02, 0.95], low: [1.01, 1.02, 0.96], shade: [0.012, 0.022, 0.0], punch: 0.34, motes: { kind: 'dust', n: 130, colors: DUST } },
   einstein: { gloss: 0.3, wet: 0.36, fog: { k: 0.19, color: [0.96, 0.95, 0.9], high: 3.8, shafts: 0.9 }, top: [1.03, 1.03, 0.98], low: [1.01, 1.0, 1.0], shade: [0.0, 0.016, 0.022], punch: 0.34, motes: { kind: 'dust', n: 130, colors: DUST } },

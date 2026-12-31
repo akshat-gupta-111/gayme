@@ -25,3 +25,8 @@ export function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d', { willReadFrequently: true })!);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+/** a glowing word or number that always reads the right way round */
+export function label(text: string, color: string, w: number, font = 'italic 600 130px "STIX Two Text", serif'): THREE.Sprite {
+  const wide = [...text].length > 4, W = wide ? 1024 : 512; const t = canvasTex(W, 256, (c) => { let size = wide ? 130 : 200; c.font = font; c.font = font.replace('130px', `${size}px`); while (c.measureText(text).width > W - 64 && size > 20) c.font = font.replace('130px', `${(size -= 6)}px`); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = color; c.shadowBlur = 30; c.lineJoin = 'round'; c.lineWidth = 26; c.strokeStyle = '#1a1226'; c.strokeText(text, W / 2, 132); c.shadowBlur = 0; c.fillStyle = color; c.fillText(text, W / 2, 132); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(w, w * (wide ? 0.25 : 0.5), 1); s.renderOrder = 8; return s;
+}

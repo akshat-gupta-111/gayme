@@ -1,6 +1,7 @@
 import { ROSTER, type FighterId } from '../sim/types';
 import { PLACES, type PlaceId } from './places';
 import { owned, owns, type Save } from './save';
+import { GANG_STORIES } from './gangStories';
 
 /**
  * A story for every character. The history is real; only the fight is invented, as an argument between ideas.
@@ -22,6 +23,7 @@ const meet = (title: string, foe: FighterId, one: string, two: string, after: st
 const weave = (life: Chapter[], met: Chapter[]): Chapter[] => [...life.flatMap((c, i) => [c, met[i * 2], met[i * 2 + 1]]), ...met.slice(8)];
 
 export const STORIES: Record<FighterId, Story> = {
+  ...GANG_STORIES,
   gupta: {
     title: 'The Dev and the Fourteen', intro: 'A developer with one hand in his pocket sets out to win over the greatest minds in history. Every duel won brings one of them to his side.',
     chapters: [

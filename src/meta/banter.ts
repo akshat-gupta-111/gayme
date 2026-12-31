@@ -1,4 +1,5 @@
 import type { FighterId } from '../sim/types';
+import { GANG_ARGUMENTS, GANG_LINES } from './gang';
 
 /**
  * Trash talk. These lines are jokes written for this game, about real work: nobody ever said them, and nothing here may be shown as a quotation.
@@ -11,6 +12,7 @@ export interface Lines {
   /** when it is over */ win: [string, string]; lose: string;
 }
 export const LINES: Record<FighterId, Lines> = {
+  ...GANG_LINES,
   gupta: { open: ['Quick fight? I have a build running.', 'I read your documentation. It was short.'], hit: ['Works on my machine.', 'Merged without review.', 'That was a minor update.'], hurt: ['That was not in the ticket.', 'Okay, who pushed that?'], win: ['Closing this issue as resolved.', 'I did that with one hand. The other one is busy.'], lose: 'Let me restart and try again.' },
   newton: { open: ['You are about to fall for me. Everyone does.', 'Every action has a reaction. Yours will be regret.'], hit: ['Equal and opposite? Not today.', 'Feel the gravity of your situation.', 'That was force. You supply the acceleration.'], hurt: ['I felt that. It was proportional to your mass.', 'I have been hit by better apples.'], win: ['You remain at rest. That is my first law.', 'What goes up must come down. You just skipped a step.'], lose: 'I have been moved by an external force.' },
   einstein: { open: ['This will be quick for me and very long for you.', 'Time is relative. Yours is nearly up.'], hit: ['Did that feel slow? It was not.', 'Mass, energy, and a little bit of ouch.', 'You bend nicely. So does space.'], hurt: ['From my frame, that hurt.', 'Ah. A thought experiment gone wrong.'], win: ['Relatively speaking, you lost.', 'I would explain it simply, but you are lying down.'], lose: 'I must have dropped a sign somewhere.' },
@@ -32,6 +34,7 @@ export const LINES: Record<FighterId, Lines> = {
 type Talk = [FighterId, string][];
 /** rivals who have something to settle: who speaks, and what they say. Shown in this order before the first round. */
 const ARGUMENTS: Partial<Record<`${FighterId}/${FighterId}`, Talk>> = {
+  ...GANG_ARGUMENTS,
   'newton/einstein': [['newton', 'Gravity is a force.'], ['einstein', 'It is a curve. You were close, for 1687.']],
   'newton/galileo': [['galileo', 'You used my idea.'], ['newton', 'I stood on your shoulders. Now I am standing on the rest of you.']],
   'newton/bhaskara': [['bhaskara', 'I wrote that the Earth attracts. In verse.'], ['newton', 'I wrote it with an inverse square.']],

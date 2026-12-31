@@ -1,4 +1,5 @@
 import type { FighterId, Law } from './types';
+import { GANG_BRAIN, GANG_MOVES, GANG_SPEED, GANG_STRIKES } from './gangData';
 
 export const DT = 1 / 60;
 export const WALL = 7.4;
@@ -8,6 +9,7 @@ export const G = 22;
 export interface LawMove { cost: number; windup: number; recover: number; dmg: number }
 
 export const MOVES: Record<FighterId, Record<Law, LawMove>> = {
+  ...GANG_MOVES,
   gupta: {
     force: { cost: 28, windup: 0.74, recover: 0.42, dmg: 16 },
     field: { cost: 35, windup: 0.82, recover: 0.5, dmg: 17 },
@@ -142,6 +144,7 @@ export const VERBOX = { time: 4, speed: 1.4, dives: 4, first: 0.7, gap: 0.9, war
 
 /** How the CPU plays each scientist: `zone` 0 brawls … 1 keeps away; each law lists the range where it shines. */
 export const BRAIN: Record<FighterId, { zone: number } & Record<Law, [number, number]>> = {
+  ...GANG_BRAIN,
   gupta: { zone: 0.5, force: [1.5, 9], field: [0, 9], frame: [0, 7] },
   newton: { zone: 0, force: [2.5, 9], field: [0, 9], frame: [0, 6] },
   einstein: { zone: 1, force: [0, 9], field: [0, 9], frame: [0, 5] },
@@ -167,6 +170,7 @@ export interface Strike { hit: number; end: number; dmg: number; reach: number; 
  * Different, not better: check the balance after a change. What they hold, and why, is in `STRIKE_TEXT` in meta/strikes.ts.
  */
 export const STRIKES: Record<FighterId, readonly [Strike, Strike, Strike]> = {
+  ...GANG_STRIKES,
   gupta: [{ hit: 0.1, end: 0.26, dmg: 4, reach: 1.45, kb: 1.6 }, { hit: 0.1, end: 0.28, dmg: 4, reach: 1.5, kb: 1.8 }, { hit: 0.18, end: 0.5, dmg: 7, reach: 1.65, kb: 8.5 }],
   newton: [{ hit: 0.1, end: 0.26, dmg: 4, reach: 1.45, kb: 1.6 }, { hit: 0.1, end: 0.28, dmg: 4, reach: 1.5, kb: 1.8 }, { hit: 0.18, end: 0.5, dmg: 7, reach: 1.65, kb: 8.5 }],
   einstein: [{ hit: 0.1, end: 0.27, dmg: 4, reach: 1.55, kb: 1.5 }, { hit: 0.1, end: 0.29, dmg: 4, reach: 1.6, kb: 1.6 }, { hit: 0.19, end: 0.51, dmg: 7, reach: 1.75, kb: 7.5 }],
@@ -185,7 +189,7 @@ export const STRIKES: Record<FighterId, readonly [Strike, Strike, Strike]> = {
   ravan: [{ hit: 0.1, end: 0.26, dmg: 4, reach: 1.45, kb: 1.6 }, { hit: 0.1, end: 0.28, dmg: 4, reach: 1.5, kb: 1.8 }, { hit: 0.18, end: 0.5, dmg: 7, reach: 1.65, kb: 8.5 }],
 };
 
-export const SPEED: Record<FighterId, number> = { gupta: 5.1, newton: 5.4, einstein: 5.0, galileo: 5.2, raman: 5.5, archimedes: 4.9, curie: 4.9, tesla: 5.3, noether: 5.0, aryabhata: 5.3, bhaskara: 5.0, sushruta: 5.2, patanjali: 4.8, hawking: 5.3, ramanujan: 5.0, ravan: 4.9 };
+export const SPEED: Record<FighterId, number> = { ...GANG_SPEED, gupta: 5.1, newton: 5.4, einstein: 5.0, galileo: 5.2, raman: 5.5, archimedes: 4.9, curie: 4.9, tesla: 5.3, noether: 5.0, aryabhata: 5.3, bhaskara: 5.0, sushruta: 5.2, patanjali: 4.8, hawking: 5.3, ramanujan: 5.0, ravan: 4.9 };
 export const PARRY_WINDOW = 0.17;
 export const COUNTER_POWER = 1.45;
 export const COUNTER_WINDUP = 0.3;

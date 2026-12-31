@@ -1,4 +1,5 @@
 import type { FighterId, Law } from '../sim/types';
+import { GANG_NATURE } from './gang';
 
 /**
  * How each rival behaves when the CPU plays them. The numbers multiply what any CPU of that level would do, so a personality
@@ -25,6 +26,7 @@ export interface Nature {
 const t = (o: Partial<Temper>): Temper => ({ ...PLAIN, ...o });
 
 export const NATURE: Record<FighterId, Nature> = {
+  ...GANG_NATURE,
   gupta: { trait: 'The unbothered', how: 'Waits for your mistake with one hand in his pocket, then answers at once.', open: 'Gupta Ji checks his phone first.', ahead: 'Gupta Ji is not even looking.', behind: 'Gupta Ji puts the phone away.', last: 'The hand almost leaves the pocket.', bot: t({ approach: 0.8, hold: 1.4, counter: 1.35, parry: 1.2, press: 0.9, hurt: 1.5 }) },
   newton: { trait: 'The relentless', how: 'Walks straight at you and does not stop. Give ground and he takes it.', open: 'Newton is already walking.', ahead: 'Newton sees no reason to stop.', behind: 'Newton takes this personally.', last: 'Newton will not let go of a problem.', bot: t({ approach: 1.6, retreat: 0.35, press: 1.4, guard: 0.8, love: 'force', hurt: 1.4 }) },
   einstein: { trait: 'The dreamer', how: 'Drifts away, thinks, and then bends the whole room at once.', open: 'Einstein seems to be somewhere else.', ahead: 'Einstein hums a little Mozart.', behind: 'Einstein starts the thought again.', last: 'Einstein has gone very quiet.', bot: t({ approach: 0.75, retreat: 1.35, hold: 1.5, cast: 1.3, press: 0.9, love: 'field', hurt: 0.8 }) },

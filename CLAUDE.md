@@ -1,8 +1,8 @@
 # Gayme: developer guide
 
-> Built on Proof by Combat. In this first draft the scientists, their arenas, stories and rules are still here on purpose: new characters reuse their logic with new visuals. See [docs/PLAN.md](docs/PLAN.md).
+> Built on Proof by Combat. The cast is now nine friends (`GANG`) and Ravan. The fifteen scientists (`LEGACY`) still compile, with their arenas, stories and rules, but they are not in the menus: first draft, kept on purpose. Where this guide says "scientist", read "fighter". See "The gang" below and [docs/PLAN.md](docs/PLAN.md).
 
-A 3D browser fighting game where the attacks are laws of physics. One developer, fourteen scientists and a final boss, sixteen arenas, solo against the CPU or two players online, no login. The only backend is a small matching function for two-player games. Live at https://gayme.akshatcodes.me.
+A very silly 3D browser fighting game. Nine friends and a final boss, ten arenas, solo against the CPU or two players online, no login. The only backend is a small matching function for two-player games. Live at https://gayme.akshatcodes.me.
 
 Stack: Vite, TypeScript (strict), three.js, cannon-es (loose props only), Vitest. No UI framework. Everything visual or audible is made in code: models are sculpted by a script, textures and sounds are generated at runtime.
 
@@ -35,14 +35,14 @@ Development shortcuts:
 - Answering a rival's announced law with the family that beats it is free, faster and stronger. The same family at the same moment starts a clash. A guard tapped at the last instant is a parry.
 - Everyone also has a **special move**, once per match, at half health or less: a dash that, if it connects, plays a cutscene of that scientist's invention and then deals `SPECIAL_DMG`, the same for all. A guard stops it, a jump avoids it.
 - After choosing a scientist, the player chooses the arena (the host does in a two-player match). It starts on the rival's home ground. A rematch stays put, and the daily experiment is always on the rival's home ground.
-- A new player **chooses any of the fifteen characters to start as** (`Save.hero`, `screens.starter`) and plays that character's story. The film is only shown when asked for. Every rival beaten in a story joins the **team** and can be played from then on. Nothing is sold and nothing earned is taken away: whoever played before stays with Gupta Ji and keeps everybody they had.
+- A new player **chooses any of the nine friends to start as** (`Save.hero`, `screens.starter`) and plays that character's story. The film is only shown when asked for. Every rival beaten in a story joins the **team** and can be played from then on. Nothing is sold and nothing earned is taken away: whoever played before stays with Gupta Ji and keeps everybody they had.
 - **A teammate for every fight** (`screens.mates`, `Fighter.mate`): before each fight the player picks one member of the team. Once per match they run in and play their own special move. A guard stops them like any other special move. In two-player matches both players choose.
 - **Every rival has a personality** (`src/meta/nature.ts`): a trait, how to deal with it, lines during the fight, and how the CPU plays them. It changes the style and not the strength; `tests/nature.test.ts` measures both.
 - **Combos:** six patterns of four buttons (strike and laws) that anyone can play. In solo, time almost stops to show the next button until a combo has been finished twice.
 - **Ravan, the final boss,** is the last chapter of every story. He joins the team too, but nobody can start with him and he has no story. See "The final boss" below.
 - On touch screens a ball moves the fighter (sideways to walk, flick up to jump), and the page cannot be zoomed by accident (`src/ui/stick.ts`).
 - Solo afterwards offers two ways on (`screens.who`): go on with the story, or change to somebody from the team. Free matches are against the team.
-- **All fifteen stories weigh the same** (`src/meta/stories.ts`): fifteen chapters, against each of the other fourteen once and Ravan last, a small cutscene before the fight and one after (`src/story/`): the texts become subtitles while the fighters walk in, act and bring out an object, one staged beat per text. Nothing is told as a page of text. For everybody but Gupta Ji, four chapters come from their life (`ch`) and eight are meetings that connect the two people (`meet`). Rivals get stronger with the chapter and the player's rank (`storyLevel`).
+- **All nine stories weigh the same** (`src/meta/gangStories.ts`): nine chapters, against each of the other eight once and Ravan last, a small cutscene before the fight and one after (`src/story/`): the texts become subtitles while the fighters walk in, act and bring out an object, one staged beat per text. Nothing is told as a page of text. For everybody but Gupta Ji, four chapters come from their life (`ch`) and eight are meetings that connect the two people (`meet`). Rivals get stronger with the chapter and the player's rank (`storyLevel`).
 - **Every round of a solo match is a checkpoint** in the browser. Whoever leaves or closes the page can continue from the start of that round; no server is involved.
 - Everyone strikes with **something from their own life**, in their own rhythm: Curie's iron rod, Raman's pocket spectroscope, Sushruta's forceps (`src/meta/strikes.ts`).
 - **Everybody on the team collects experience of their own** (`src/meta/exp.ts`): levels 1 to 20, up to 25% more damage, and six stages of light. Gupta Ji turns into a blue machine, the others glow in their own colour. Solo only, so two-player matches stay equal.
@@ -91,6 +91,23 @@ input -> Game (src/game.ts) -> Fight.step() at a fixed 60 Hz -> GameEvents -> St
 | `src/render/quality.ts` | Lowers resolution, then features, when frames run slow |
 | `src/render/physics.ts` | Crates, trunks and rubble. Visual only |
 | `tools/bake-models.mjs` | Sculpts, colours and rigs the models into `public/models/*.glb` |
+
+## The gang
+
+Anmol, Akshat, Khush, Keerti, Utkarsh, Kushal, Madhav, Kushagra and Abhishek: real students who agreed to be in the game. **Cartoon models only.** Never put their photos in this public repo, and keep the jokes about what the characters do, not about anybody's body.
+
+Everything of theirs is in files of its own, which the older tables spread in:
+
+| Path | Job |
+| --- | --- |
+| `src/sim/gangData.ts`, `src/sim/gang.ts` | Numbers (moves, strikes, speed, CPU ranges) and the rules of their attacks. An ultimate made of many small hits belongs in `MANY`, so that only the last one gets the flash, slow motion and camera |
+| `src/meta/gang.ts`, `src/meta/gangStories.ts` | All their texts, quiz questions, banter; the Gayme Cup stories and their staging |
+| `src/render/gangAttacks.ts`, `gangPoses.ts`, `gangVenues.ts`, `gangScenes.ts`, `gangFx.ts` | Attack visuals, poses, arenas, special-move films with last jokes and home helpers, lasting effects on a fighter |
+| `src/ui/gangHud.ts` | Madhav's dazzle and Kushal's darkness, on the screen of the player who suffers them |
+
+- *Satta* uses pretend coins and always teaches that the house wins. Keep it that way.
+- The logo, four gamepad buttons cut from one rainbow, is drawn in `public/logo.svg` and again in `index.html`; `public/logo.png` is a 512 px screenshot of it.
+- Tests: `tests/gang.test.ts`.
 
 ## Fighting spirit
 

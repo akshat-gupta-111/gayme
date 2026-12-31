@@ -16,7 +16,7 @@ const fail = (msg: string) => { const b = document.querySelector('#boot')!; b.in
 
 /** start fetching this player's scientists while the engine is still downloading */
 function preload(): void {
-  let side = 'gupta'; try { side = JSON.parse(localStorage.getItem('gayme/1') ?? '{}').side ?? side; } catch { /* first visit */ }
+  let side = 'akshat'; try { side = JSON.parse(localStorage.getItem('gayme/1') ?? '{}').side ?? side; } catch { /* first visit */ }
   if (!/^[a-z]+$/.test(side)) return;
   const l = document.createElement('link'); Object.assign(l, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `/models/${side}.glb` }); document.head.append(l);
 }

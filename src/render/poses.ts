@@ -3,6 +3,7 @@ import { GIANT, GRIP, STRIKES } from '../sim/tuning';
 import { SHOW } from '../boss/body';
 import type { BoneName } from './model';
 import { flexPose } from '../boss/emotes';
+import { GANG_CAST, GANG_GAIT, GANG_IDLE, GANG_SCENE, GANG_WIN } from './gangPoses';
 
 type Rot = [number, number, number];
 /** Joint angles in degrees relative to the rest pose, authored facing screen-right. */
@@ -14,6 +15,7 @@ const LEGS: Pose = { thighL: [-34, 0, 6], shinL: [38, 0, 0], footL: [-6, 0, 0], 
 const p = (o: Pose, base: Pose = LEGS): Pose => ({ ...base, ...o });
 
 export const IDLE: Record<FighterId, Pose> = {
+  ...GANG_IDLE,
   // upright, chin down, weight on one leg, one hand in the pocket. Nothing here is urgent.
   gupta: { hips: [0, -16, 0], spine: [-1, -2, 1], chest: [-3, -4, 1], neck: [1, 0, 0], head: [5, -2, 0], ...POCKET(), armL: [4, 0, 7], foreL: [-12, 0, 0], thighL: [-5, 0, 6], shinL: [4, 0, 0], footL: [1, 8, 0], thighR: [2, 0, -5], shinR: [2, 0, 0], footR: [-2, -10, 0], y: -0.006 },
   newton: p({ spine: [4, 0, 0], chest: [2, -22, 0], neck: [0, 10, 0], head: [2, 12, 0], armR: [-38, 0, -14], foreR: [-88, 0, 0], handR: [0, 0, 0], armL: [-22, 0, 16], foreL: [-104, 0, 0] }),
@@ -96,7 +98,12 @@ const as = (b: Blow, o: Pose, w: Pose = {}): Blow => ({ w: { ...b.w, ...w }, p: 
 const both = (b: Blow): Blow => { const l = (q: Pose): Pose => { const [x, , z] = q.armR!, [e] = q.foreR!; return { ...q, armL: [x + 6, 0, -z * 0.3 - 26], foreL: [e - 26, -24, 0] }; }; return { w: l(b.w), p: l(b.p), f: l(b.f) }; };
 // a fencer keeps the body narrow and the free hand high behind
 const FENCE: Pose = { armL: [38, 0, 62], foreL: [-84, 0, 0], handL: [-20, 0, 0] };
+/** both arms, from wide open to shut round the rival */
+function BLOWS_WIDE(open: number): Pose { return p({ spine: [open ? 4 : 24, 0, 0], chest: [open ? -4 : 12, 0, 0], head: [-10, 0, 0], armR: [-84, 0, open - 6], foreR: [-20, open ? 0 : 30, 0], armL: [-84, 0, 6 - open], foreL: [-20, open ? 0 : -30, 0], thighL: [-58, 0, 8], shinL: [56, 0, 0], thighR: [32, 0, -10], shinR: [24, 0, 0], y: -0.16, fwd: open < 0 ? 0 : 0.24 }); }
 export const BLOWS: Partial<Record<FighterId, [Blow, Blow, Blow]>> = {
+  anmol: [both(THRUST), both(SWEEP), both(OVER)], akshat: [THRUST, RISE, OVER], khush: [THRUST, RETURN, OVER], keerti: [THRUST, RISE, SWEEP], utkarsh: [THRUST, RETURN, OVER], kushal: [RETURN, RISE, THRUST], kushagra: [both(SWEEP), both(RETURN), both(OVER)], abhishek: [SWEEP, RISE, OVER],
+  // two slaps, and then everything he has
+  madhav: [SWEEP, RETURN, { w: BLOWS_WIDE(-60), p: BLOWS_WIDE(0), f: BLOWS_WIDE(8) }],
   newton: [as(THRUST, { armL: [-16, 0, 18], foreL: [-108, 0, 0] }), SWEEP, OVER],
   einstein: [as(THRUST, { ...FENCE, spine: [4, 22, 0] }, FENCE), as(RISE, FENCE, FENCE), as(RETURN, { ...FENCE, ...DEEP, fwd: 0.24 }, FENCE)],
   galileo: [THRUST, SWEEP, OVER],
@@ -132,6 +139,7 @@ const A = {
 /** a guard with something in the hand: the tool stands between them and the rival */
 const PARRY: Pose = { ...A.guard, armR: [-70, 0, 14], foreR: [-78, 0, 10], handR: [-10, 0, 0], armL: [-66, -20, -6], foreL: [-108, 0, -20] };
 export const GUARDED: Partial<Record<FighterId, Pose>> = {
+  anmol: PARRY, akshat: PARRY, khush: PARRY, keerti: PARRY, utkarsh: PARRY, kushal: PARRY, kushagra: PARRY, abhishek: PARRY,
   newton: { ...PARRY, spine: [6, 0, 0], y: -0.1 }, einstein: { ...PARRY, ...FENCE, hips: [0, 26, 0], spine: [4, 14, 0], head: [6, -36, 0] }, galileo: { ...PARRY, armL: [-84, -10, -4], foreL: [-62, 0, 0] }, raman: { ...PARRY, y: -0.17, spine: [16, 0, 0] },
   archimedes: { ...PARRY, armL: [-84, 0, -20], foreL: [-60, 0, 0], y: -0.12 }, curie: { ...PARRY, armL: [-84, 0, -20], foreL: [-60, 0, 0], spine: [6, 0, 0] }, tesla: { ...PARRY, spine: [0, 0, 0], chest: [2, 0, 0], y: -0.05, thighL: [-26, 0, 6], shinL: [24, 0, 0] }, noether: PARRY,
   aryabhata: { ...PARRY, armL: [-88, 0, 10], foreL: [-30, 0, 0] }, bhaskara: { ...PARRY, armL: [-78, 0, -10], foreL: [-70, 0, 0] }, sushruta: { ...PARRY, spine: [8, 0, 0], armL: [-80, 0, 0], foreL: [-56, 0, 0] },
@@ -141,9 +149,10 @@ export const GUARDED: Partial<Record<FighterId, Pose>> = {
   patanjali: { ...IDLE.patanjali, ...LOTUS, armR: [-78, 0, 6], foreR: [-46, 0, 0], armL: [-78, 0, -6], foreL: [-46, 0, 0], handR: [-60, 0, 0], handL: [-60, 0, 0], y: -0.42 },
 };
 /** how they walk: lean, length of the step, lift, swing of the arms, sway of the shoulders */
-const GAIT: Record<FighterId, [number, number, number, number, number]> = { gupta: [0, 1, 1, 1, 0], newton: [6, 0.8, 0.7, 0.4, 2], einstein: [15, 1.05, 1.5, 1.3, 6], galileo: [9, 0.85, 0.8, 0.7, 4], raman: [18, 1.15, 1.1, 1, 3], archimedes: [13, 0.9, 1.3, 0.6, 7], curie: [8, 0.72, 0.8, 0.4, 2], tesla: [2, 1.1, 0.6, 0.6, 1], noether: [17, 1.12, 1.2, 1.2, 5], aryabhata: [6, 1, 0.8, 0.5, 2], bhaskara: [5, 0.82, 0.7, 0.5, 3], sushruta: [8, 0.9, 0.5, 0.3, 1], patanjali: [0, 1, 1, 1, 0], hawking: [0, 1, 1, 1, 0], ramanujan: [5, 0.9, 0.9, 0.6, 4], ravan: [-3, 0.85, 1.1, 0.7, 3] };
+const GAIT: Record<FighterId, [number, number, number, number, number]> = { ...GANG_GAIT, gupta: [0, 1, 1, 1, 0], newton: [6, 0.8, 0.7, 0.4, 2], einstein: [15, 1.05, 1.5, 1.3, 6], galileo: [9, 0.85, 0.8, 0.7, 4], raman: [18, 1.15, 1.1, 1, 3], archimedes: [13, 0.9, 1.3, 0.6, 7], curie: [8, 0.72, 0.8, 0.4, 2], tesla: [2, 1.1, 0.6, 0.6, 1], noether: [17, 1.12, 1.2, 1.2, 5], aryabhata: [6, 1, 0.8, 0.5, 2], bhaskara: [5, 0.82, 0.7, 0.5, 3], sushruta: [8, 0.9, 0.5, 0.3, 1], patanjali: [0, 1, 1, 1, 0], hawking: [0, 1, 1, 1, 0], ramanujan: [5, 0.9, 0.9, 0.6, 4], ravan: [-3, 0.85, 1.1, 0.7, 3] };
 
 export const CAST: Record<string, [Pose, Pose]> = {
+  ...GANG_CAST,
   /* ---- Hawking: he looks, and space answers. One finger is enough for the joystick */
   'hawking.force': [{ ...SEATED(), tilt: 5, fwd: -0.08, head: [10, 0, 4] }, { ...SEATED(), tilt: -3, fwd: 0.12, head: [-2, 0, 2], foreR: [-58, 0, 0], handR: [-24, 0, 0] }],
   'hawking.field': [{ ...SEATED(), tilt: 9, head: [-8, 0, 4], neck: [-4, 0, 2] }, { ...SEATED(), tilt: 0, head: [8, 0, 2], handR: [-20, 0, 0], handL: [-20, 0, 0] }],
@@ -376,6 +385,7 @@ export const CAST: Record<string, [Pose, Pose]> = {
   ],
 };
 export const WIN: Record<FighterId, Pose> = {
+  ...GANG_WIN,
   // already walking away, two fingers in the air
   gupta: { hips: [0, 118, 0], spine: [-3, 0, 0], chest: [-2, -14, 0], neck: [0, -26, 0], head: [2, -34, 0], ...POCKET(), armL: [-58, 0, 34], foreL: [-108, 0, 0], thighL: [-14, 0, 6], shinL: [12, 0, 0], thighR: [10, 0, -5], shinR: [8, 0, 0], y: -0.012 },
   newton: { hips: [0, 30, 0], spine: [-4, 0, 0], chest: [-4, 0, 0], head: [6, 10, 0], armR: [-62, 40, 16], foreR: [-104, 0, 30], armL: [-58, -40, -16], foreL: [-104, 0, -30], thighL: [-6, 0, 9], shinL: [6, 0, 0], thighR: [4, 0, -9], shinR: [6, 0, 0], y: -0.01 },
@@ -402,6 +412,7 @@ export const WIN: Record<FighterId, Pose> = {
 WIN_MORE();
 function WIN_MORE(): void { /* poses shared by the cutscenes: what each scientist does while the set piece plays */
   const S: Record<FighterId, [Pose, Pose]> = {
+    ...GANG_SCENE,
     gupta: [CAST['gupta.ult'][0], CAST['gupta.ult'][1]],
     newton: [CAST['newton.frame'][0], CAST['newton.field'][0]], einstein: [CAST['einstein.field'][0], CAST['einstein.frame'][1]], galileo: [CAST['galileo.ult'][0], CAST['galileo.ult'][1]], raman: [CAST['raman.force'][0], CAST['raman.field'][0]],
     archimedes: [CAST['archimedes.force'][0], CAST['archimedes.force'][1]], curie: [CAST['curie.field'][0], CAST['curie.field'][1]], tesla: [CAST['tesla.frame'][0], CAST['tesla.force'][1]], noether: [CAST['noether.field'][0], CAST['noether.ult'][0]],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Fight } from '../src/sim/fight';
-import { answerTo, BEATS, ROSTER, type FighterId, type GameEvent, type Input, type Law } from '../src/sim/types';
+import { answerTo, BEATS, LEGACY, ROSTER, type FighterId, type GameEvent, type Input, type Law } from '../src/sim/types';
 import { ASSIST, BEES, BURSTS, FRACTION, HORIZON, PAGES, SPECIAL_DMG, TAXICAB, VERBOX } from '../src/sim/tuning';
 import { match } from './match';
 
@@ -8,18 +8,21 @@ const N: Input = { move: 0, guard: false };
 const run = (f: Fight, n: number, a: Input = N, b: Input = N) => { const ev: GameEvent[] = []; for (let i = 0; i < n; i++) { f.step(a, b); ev.push(...f.drain()); } return ev; };
 const ready = (a: FighterId = 'newton', b: FighterId = 'einstein') => { const f = new Fight(a, b); while (f.phase !== 'fight') f.step(N, N); f.drain(); for (const p of f.fighters) p.energy = 100; return f; };
 
+/** the menus only offer ROSTER, but the scientists still have to work */
+const EVERYBODY: readonly FighterId[] = [...LEGACY, ...ROSTER];
 describe('laws', () => {
   it('forms a closed counter cycle', () => { for (const l of ['force', 'field', 'frame'] as Law[]) expect(BEATS[answerTo(l)]).toBe(l); });
 
   for (const id of ROSTER) for (const law of ['force', 'field', 'frame'] as Law[]) {
-    it(`${id} ${law} connects on an idle target`, () => {
-      const f = ready(id, id === 'newton' ? 'einstein' : 'newton');
+    // earpods and a dhoti are shields, not blows
+    if (law !== 'frame' || (id !== 'kushal' && id !== 'abhishek')) it(`${id} ${law} connects on an idle target`, () => {
+      const f = ready(id, 'newton');
       f.step({ ...N, law }, N);
       const ev = run(f, 200);
       expect(ev.some((e) => e.type === 'hit' && e.side === 1 && e.key === `${id}.${law}`)).toBe(true);
     });
     it(`${id} ${law} is answered by its counter for free`, () => {
-      const f = ready(id, id === 'newton' ? 'einstein' : 'newton');
+      const f = ready(id, 'newton');
       f.fighters[1].energy = 0;
       f.step({ ...N, law }, N);
       run(f, 20);
@@ -74,10 +77,10 @@ describe('guarding', () => {
 });
 
 describe('ultimates', () => {
-  for (const id of ROSTER) it(`${id} ultimate always does the same total damage`, () => {
+  for (const id of EVERYBODY) it(`${id} ultimate always does the same total damage`, () => {
     const f = ready(id, 'newton'); f.fighters[0].ult = 100; f.fighters[1].used = ['force', 'field', 'frame']; f.step({ ...N, ult: true }, N);
     const hits = run(f, 420).flatMap((e) => (e.type === 'hit' && e.key === `${id}.ult` ? [e.dmg] : []));
-    expect(hits).toHaveLength(id === 'curie' ? 2 : id === 'noether' ? 3 : id === 'bhaskara' ? 4 : id === 'patanjali' ? 8 : id === 'hawking' || id === 'ramanujan' ? 5 : id === 'ravan' ? 10 : id === 'gupta' ? 4 : 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
+    expect(hits).toHaveLength(({ curie: 2, noether: 3, bhaskara: 4, patanjali: 8, hawking: 5, ramanujan: 5, ravan: 10, gupta: 4, anmol: 3, akshat: 6, keerti: 5, utkarsh: 8, kushal: 3, abhishek: 5 } as Partial<Record<FighterId, number>>)[id] ?? 1); expect(hits.reduce((x, y) => x + y, 0)).toBeCloseTo(id === 'gupta' ? 34 * VERBOX.power : 34, 1);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { FighterId, LawKey } from '../sim/types';
+import { GANG_BIO } from './gang';
 
 export interface Bio {
   /** short name for the HUD, full name for cards */
@@ -7,6 +8,7 @@ export interface Bio {
   line: string; /** somebody of our own time or whose own words we would have to invent: the line is told about them, not said by them */ told?: true; watch: LawKey; tip: string;
 }
 export const BIO: Record<FighterId, Bio> = {
+  ...GANG_BIO,
   gupta: { name: 'Gupta Ji', full: 'Gupta Ji', years: 'The Dev', style: 'One hand in the pocket, always', line: 'I’ll keep one hand in my pocket. It’s only fair.', watch: 'gupta.force', tip: 'His chips double with every wave. The third one is the one to jump.' },
   newton: { name: 'Newton', full: 'Isaac Newton', years: '1642–1727', style: 'Closes in, hits hard', line: 'I have stood on the shoulders of giants. You may stand over there.', watch: 'newton.force', tip: 'He speeds up the whole way across. Meet him early, before he has built up speed.' },
   einstein: { name: 'Einstein', full: 'Albert Einstein', years: '1879–1955', style: 'Controls space and time', line: 'Time is relative. Yours is running out.', watch: 'einstein.field', tip: 'The collapse pulls harder the closer you are. Walk out early.' },

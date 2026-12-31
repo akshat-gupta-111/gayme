@@ -6,9 +6,11 @@ import type { FighterId } from '../sim/types';
 import { SPECTRUM, type Emit, type Glsl } from './attacks';
 import { CHALK, HOLE } from './attacksCosmos';
 import { DEVA, LEAF, LOTUS, SAFFRON, STAR } from './attacksIndia';
-import { ball, bar, box, canvasTex, cyl, paint, ring, type Geo } from './kit';
+import { ball, bar, box, canvasTex, cyl, label, paint, ring, type Geo } from './kit';
+export { label } from './kit';
 import { MAT as M } from './textures';
 import { celMaterial, inkMaterial } from './toon';
+import { GANG_FILMS } from './gangScenes';
 
 /**
  * The film that plays when a special lands: its own stage, away from the arena, with one invention per scientist.
@@ -28,11 +30,6 @@ const OVER = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendD
 export const solid = (g: Geo[], rim: number, ink = 0.014) => { const geo = mergeGeometries(g), m = new THREE.Mesh(geo, celMaterial(rim)), o = new THREE.Group(); m.castShadow = m.receiveShadow = true; o.add(m, new THREE.Mesh(geo, inkMaterial(ink))); return o; };
 const tk = (m: THREE.ShaderMaterial, t: number, k: number) => { m.uniforms.t.value = t; m.uniforms.k.value = k; };
 const quad = (w: number, h: number, m: THREE.Material, flat = false) => new THREE.Mesh(flat ? new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2) : new THREE.PlaneGeometry(w, h), m);
-/** a glowing word or number that always reads the right way round */
-export function label(text: string, color: string, w: number, font = 'italic 600 130px "STIX Two Text", serif'): THREE.Sprite {
-  const wide = [...text].length > 4, W = wide ? 1024 : 512; const t = canvasTex(W, 256, (c) => { let size = wide ? 130 : 200; c.font = font; c.font = font.replace('130px', `${size}px`); while (c.measureText(text).width > W - 64 && size > 20) c.font = font.replace('130px', `${(size -= 6)}px`); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = color; c.shadowBlur = 30; c.lineJoin = 'round'; c.lineWidth = 26; c.strokeStyle = '#1a1226'; c.strokeText(text, W / 2, 132); c.shadowBlur = 0; c.fillStyle = color; c.fillText(text, W / 2, 132); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(w, w * (wide ? 0.25 : 0.5), 1); s.renderOrder = 8; return s;
-}
 const show = (s: THREE.Sprite, k: number) => { s.material.opacity = k; s.visible = k > 0.01; };
 /** a straight beam from a to b, drawn as it grows */
 function beam(glsl: Glsl, color: number, w: number) {
@@ -42,6 +39,7 @@ function beam(glsl: Glsl, color: number, w: number) {
 
 type Build = (glsl: Glsl, o: THREE.Group) => Omit<Set, 'o'>;
 const BUILD: Record<FighterId, Build> = {
+  ...GANG_FILMS,
   /* the suit itself hangs on his bones (gupta.ts); here is the workshop it flies in from */
   gupta: (glsl, o) => {
     const code = canvasTex(512, 512, (c) => { c.font = '600 24px ui-monospace, Menlo, Consolas, monospace'; const K = ['suit.assemble({', '  boots: true,', '  gloves: 2,', '  helmet: "last",', '})', 'await suit.ready;', 'rival.hold();', 'git push --force']; for (let i = 0; i < 17; i++) { c.fillStyle = i % 4 === 1 ? '#ffb880' : '#9fe0ff'; c.fillText(K[i % 8], 18, 32 + i * 29); } });

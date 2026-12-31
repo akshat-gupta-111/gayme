@@ -37,8 +37,8 @@ export interface Run {
   tally: { counters: number; parries: number; perfect: boolean }; landed: Partial<Record<LawKey, number>>; hurt: Record<Law, number>;
   at: Checkpoint;
 }
-const TALE = 15;
-const fresh = (): Save => ({ rating: 0, side: 'gupta', matches: 0, wins: 0, streak: 0, best: 0, lossRun: 0, laws: {}, asked: 0, right: 0, habits: newHabits(), sound: true, daily: '', coached: false, unlocked: [], duels: {}, gold: [], plain: false, trial: '', keys: defaultKeys(), hero: '', exp: {}, story: false, combos: {}, chapters: {}, run: null, mate: '', tale: TALE });
+const TALE = 9;
+const fresh = (): Save => ({ rating: 0, side: 'akshat', matches: 0, wins: 0, streak: 0, best: 0, lossRun: 0, laws: {}, asked: 0, right: 0, habits: newHabits(), sound: true, daily: '', coached: false, unlocked: [], duels: {}, gold: [], plain: false, trial: '', keys: defaultKeys(), hero: '', exp: {}, story: false, combos: {}, chapters: {}, run: null, mate: '', tale: TALE });
 
 export function loadSave(): Save {
   const d = fresh();
@@ -47,13 +47,9 @@ export function loadSave(): Save {
     for (const k of ['rating', 'matches', 'wins', 'streak', 'best', 'lossRun', 'asked', 'right'] as const) if (Number.isFinite(raw[k]) && raw[k]! >= 0) d[k] = raw[k]!;
     const ids = (v: unknown): FighterId[] => (Array.isArray(v) ? ROSTER.filter((id) => v.includes(id)) : []);
     d.unlocked = ids(raw.unlocked);
-    // everybody used to start as Gupta Ji: whoever has already played keeps him as their starting character
-    if (ROSTER.includes(raw.hero as FighterId) && !HIDDEN.includes(raw.hero as FighterId)) d.hero = raw.hero as FighterId; else if (raw.matches! > 0 || d.unlocked.length) d.hero = 'gupta';
-    // six scientists used to be free: whoever played then keeps them, because nothing earned is taken away
-    if (raw.exp === undefined && raw.matches! > 0) for (const id of ONCE_FREE) if (!d.unlocked.includes(id)) d.unlocked.push(id);
+    if (ROSTER.includes(raw.hero as FighterId) && !HIDDEN.includes(raw.hero as FighterId)) d.hero = raw.hero as FighterId; // whoever played as a scientist chooses again: they are no longer in the menus
     d.unlocked = d.unlocked.filter((id) => id !== d.hero);
-    // experience was a single number while only Gupta Ji had any
-    const exp: Save['exp'] = typeof raw.exp === 'number' ? { gupta: raw.exp } : raw.exp && typeof raw.exp === 'object' ? raw.exp : {}; for (const id of ROSTER) { const n = exp[id]; if (Number.isFinite(n) && n! > 0) d.exp[id] = Math.min(n!, MAX_LEVEL ** 3); }
+    const exp: Save['exp'] = raw.exp && typeof raw.exp === 'object' ? raw.exp : {}; for (const id of ROSTER) { const n = exp[id]; if (Number.isFinite(n) && n! > 0) d.exp[id] = Math.min(n!, MAX_LEVEL ** 3); }
     d.story = raw.story === true; d.gold = ids(raw.gold); d.plain = raw.plain === true;
     if (raw.duels && typeof raw.duels === 'object') for (const id of ROSTER) if (Number.isFinite(raw.duels[id])) d.duels[id] = raw.duels[id];
     if (typeof raw.trial === 'string') d.trial = raw.trial;
@@ -64,12 +60,9 @@ export function loadSave(): Save {
     if (raw.laws && typeof raw.laws === 'object') d.laws = Object.fromEntries(Object.entries(raw.laws).filter(([k, v]) => k in LAWS && Number.isFinite(v))) as Save['laws'];
     if (raw.combos && typeof raw.combos === 'object') for (const { id } of ALL) if (Number.isFinite(raw.combos[id]) && raw.combos[id]! > 0) d.combos[id] = raw.combos[id];
     if (raw.habits) for (const k of Object.keys(d.habits) as (keyof Habits)[]) if (Number.isFinite(raw.habits[k])) d.habits[k] = raw.habits[k];
-    if (raw.chapters && typeof raw.chapters === 'object') for (const id of ROSTER) { const n = raw.chapters[id]; if (Number.isInteger(n) && n! > 0 && n! <= TALE) d.chapters[id] = raw.tale === TALE ? n : Math.min(n!, TALE - 3); }
-    // Gupta Ji's story used to be told by whom he had won over
-    else if (d.hero === 'gupta') { const n = JOURNEY.findIndex((id) => !owns(d, id)), done = n < 0 ? JOURNEY.length : n; if (done) d.chapters.gupta = done; }
+    if (raw.chapters && typeof raw.chapters === 'object') for (const id of ROSTER) { const n = raw.chapters[id]; if (Number.isInteger(n) && n! > 0 && n! <= TALE) d.chapters[id] = n; }
     if (raw.mate === 'none' || owned(d).includes(raw.mate as FighterId)) d.mate = raw.mate!;
-    // the last chapter of a saved match used to be an earlier one
-    d.run = raw.tale === TALE || !((raw.run?.chapter ?? 0) >= TALE - 3) ? tidyRun(raw.run, d) : null;
+    d.run = tidyRun(raw.run, d);
   } catch { /* private mode or damaged data: start clean */ }
   return d;
 }
@@ -85,12 +78,12 @@ function tidyRun(v: unknown, s: Save): Run | null {
   const count = (q: unknown) => (num(q, 0, 999) ? (q as number) : 0), laws: Run['landed'] = {}; for (const [k, n] of Object.entries(r.landed ?? {})) if (k in LAWS && count(n)) laws[k as LawKey] = count(n);
   const who = c.who.map((w) => ({ wins: w.wins, ult: w.ult, energy: w.energy, special: w.special, called: w.called === true })) as Checkpoint['who'];
   const mate = id(r.mate) && r.mate !== r.me && r.mate !== r.foe && owns(s, r.mate!) ? r.mate : null;
-  return { me: r.me, foe: r.foe, mate, place: r.place, sky: r.sky, level: Math.round(r.level), duel: r.duel === true && r.chapter !== null && !owns(s, r.foe), trial: r.trial === true, daily: typeof r.daily === 'string' ? r.daily : '', chapter: Number.isInteger(r.chapter) && num(r.chapter, 0, 20) ? r.chapter : null,
+  return { me: r.me, foe: r.foe, mate, place: r.place, sky: r.sky, level: Math.round(r.level), duel: r.duel === true && r.chapter !== null && !owns(s, r.foe), trial: r.trial === true, daily: typeof r.daily === 'string' ? r.daily : '', chapter: Number.isInteger(r.chapter) && num(r.chapter, 0, TALE - 1) ? r.chapter : null,
     tally: { counters: count(r.tally?.counters), parries: count(r.tally?.parries), perfect: r.tally?.perfect === true }, landed: laws, hurt: { force: count(r.hurt?.force), field: count(r.hurt?.field), frame: count(r.hurt?.frame) }, at: { round: c.round, spirit: [c.spirit[0], c.spirit[1]], who } };
 }
 export function store(s: Save): void { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage unavailable: play on */ } }
 
-export const RANKS = ['Curious mind', 'Student', 'Undergraduate', 'Graduate', 'Doctor', 'Postdoc', 'Lecturer', 'Professor', 'Fellow', 'Laureate'] as const;
+export const RANKS = ['Fresher', 'Backbencher', 'Proxy king', 'Canteen regular', 'Assignment copier', 'Night-before topper', 'Hostel legend', 'Fest head', 'Super senior', 'Chacha of the campus'] as const;
 export const rankOf = (r: number): number => Math.min(RANKS.length - 1, Math.floor(r / 100));
 /** The CPU matches your rank, and openly eases off after two straight losses. */
 export const botLevel = (s: Save): number => Math.max(0, rankOf(s.rating) - (s.lossRun >= 2 ? 1 : 0));
@@ -98,9 +91,6 @@ export const skiesFor = (rank: number): Sky[] => (rank >= 4 ? ['day', 'sunset', 
 export const UNLOCKS: Record<number, string> = { 2: 'Sunset skies unlocked', 3: 'The CPU now studies your habits', 4: 'Night skies unlocked' };
 
 /* ---------------- the roster: won in the stories (stories.ts), never sold, never taken away ---------------- */
-const ONCE_FREE: readonly FighterId[] = ['newton', 'einstein', 'aryabhata', 'bhaskara', 'sushruta', 'patanjali'];
-/** the order in which Gupta Ji meets the others */
-const JOURNEY: readonly FighterId[] = ['einstein', 'newton', 'galileo', 'aryabhata', 'raman', 'bhaskara', 'archimedes', 'sushruta', 'curie', 'patanjali', 'tesla', 'noether', 'ramanujan', 'hawking', 'ravan'];
 /** kept secret until his duel opens, and nobody can start with him: the final boss */
 export const HIDDEN: readonly FighterId[] = ['ravan'];
 export const owns = (s: Save, id: FighterId): boolean => id === s.hero || s.unlocked.includes(id);
@@ -112,7 +102,7 @@ export function usualMate(s: Save, me: FighterId, foe: FighterId): FighterId | n
   return s.mate && pool.includes(s.mate) ? s.mate : [...s.unlocked].reverse().find((id) => pool.includes(id)) ?? pool[0];
 }
 /** Rivals get stronger from chapter to chapter, and with the player's rank. Every lost match makes the next attempt a little kinder. */
-export const storyLevel = (s: Save, n: number, foe: FighterId): number => Math.max(0, Math.min(9, Math.max(Math.round(n * 0.6), rankOf(s.rating) + (n ? 1 : 0))) - (s.duels[foe] ?? 0));
+export const storyLevel = (s: Save, n: number, foe: FighterId): number => Math.max(0, Math.min(9, Math.max(Math.round(n * 1.05), rankOf(s.rating) + (n ? 1 : 0))) - (s.duels[foe] ?? 0));
 const dayNo = (d = new Date()): number => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5 + 0.5);
 /** one free match a day as somebody you have not unlocked yet */
 export function trialFor(s: Save, d = new Date()): FighterId | null {

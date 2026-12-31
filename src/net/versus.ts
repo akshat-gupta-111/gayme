@@ -43,7 +43,7 @@ export class Versus {
   seeking = false;
   /** the code of our own game while we wait for somebody to join */
   code = '';
-  side: Side = 0; picks: [FighterId, FighterId] = ['newton', 'einstein']; ready: [boolean, boolean] = [false, false];
+  side: Side = 0; picks: [FighterId, FighterId] = ['anmol', 'akshat']; ready: [boolean, boolean] = [false, false];
   /** the teammate each of them takes along; empty for nobody */
   mates: [FighterId | '', FighterId | ''] = ['', ''];
   match = 0; score: [number, number] = [0, 0]; again: [boolean, boolean] = [false, false]; peerPaused = false;
@@ -124,7 +124,7 @@ export class Versus {
     else if (d.t === 'seeking') { this.seeking = true; this.on.change(); }
     else if (d.t === 'linking') { this.linking = true; this.on.change(); }
     else if (d.t === 'hosting') { this.code = d.code as string; this.on.change(); }
-    else if (d.t === 'paired') { this.reset(); this.side = d.side === 1 ? 1 : 0; this.picks = ['newton', 'einstein']; this.mates = ['', '']; this.choose('paired'); this.pick(this.favourite); }
+    else if (d.t === 'paired') { this.reset(); this.side = d.side === 1 ? 1 : 0; this.picks = ['anmol', 'akshat']; this.mates = ['', '']; this.choose('paired'); this.pick(this.favourite); }
     else if (d.t === 'line') { this.broken = d.up !== true; this.on.line?.(!this.broken); }
     else if (d.t === 'gone') { this.reset(); this.on.gone(d.why === 'cut' ? 'cut' : 'left'); }
     else if (d.t === 'no') { this.code = ''; this.linking = this.seeking = false; if (this.phase === 'lobby') this.on.change(); this.on.refused(String(d.why)); }
