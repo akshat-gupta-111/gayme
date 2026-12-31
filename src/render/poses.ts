@@ -518,7 +518,10 @@ function pose(f: Fighter, clock: number, last: string): Target {
     // the special: wind up, dash in, then play a part in one's own cutscene
     case 'spcast': return { pose: f.id === 'patanjali' ? CAST['patanjali.field'][0] : COIL, rate: 14 };
     case 'spdash': return { pose: f.id === 'patanjali' ? CAST['patanjali.force'][1] : { ...PUNCH_R, spine: [34, 16, 0], y: -0.2 }, rate: 34 };
-    case 'scene': { const pose = CAST[`${f.id}.special`][f.t < 1.4 ? 0 : 1]; if (f.id !== 'anmol' || f.t < 1.6) return { pose, rate: 7 }; const q: Pose = { ...pose }, u = Math.sin(clock * 34); wave(q, 'foreR', [u * 24, 0, 0]); wave(q, 'foreL', [-u * 24, 0, 0]); wave(q, 'hips', [0, 0, u * 5]); return { pose: q, rate: 34 }; }
+    case 'scene': {
+      // one cup after the other, a shiver, and then both fists in turn, see BLOWS_AT in gangScenes.ts
+      if (f.id === 'akshat') { const [cup, fists] = CAST['akshat.special']; if (f.t < 2.1) { const q: Pose = { ...cup }; wave(q, 'armR', [Math.sin(f.t * 15) * 9, 0, 0]); return { pose: q, rate: 18 }; } const q: Pose = { ...fists }; if (f.t < 2.8) { wave(q, 'armR', [-50, 0, -40]); wave(q, 'armL', [-50, 0, 40]); wave(q, 'spine', [-44, 0, Math.sin(clock * 60) * 3]); return { pose: q, rate: 12 }; } const u = f.t < 4.05 ? Math.cos(((f.t - 2.95) / 0.2) * Math.PI) : -0.6; wave(q, 'armR', [u * 66, 0, 0]); wave(q, 'armL', [f.t < 4.05 ? -u * 66 : -40, 0, 0]); wave(q, 'chest', [0, u * 14, 0]); return { pose: q, rate: 48 }; }
+      const pose = CAST[`${f.id}.special`][f.t < 1.4 ? 0 : 1]; if (f.id !== 'anmol' || f.t < 1.6) return { pose, rate: 7 }; const q: Pose = { ...pose }, u = Math.sin(clock * 34); wave(q, 'foreR', [u * 24, 0, 0]); wave(q, 'foreL', [-u * 24, 0, 0]); wave(q, 'hips', [0, 0, u * 5]); return { pose: q, rate: 34 }; }
     case 'flex': return flexPose(f.emote, f.t);
     /* ---- the final boss's own moves ---- */
     case 'reach': return f.t < GRIP.windup ? { rate: 12, pose: { ...COIL, hips: [0, 10, 0], spine: [4, 22, 0], chest: [0, 26, 0], head: [6, -36, 0], armR: [18, 0, -64], foreR: [-96, 0, 0], handR: [-40, 0, 0], armL: [-60, 0, 16], foreL: [-40, 0, 0], y: -0.16 } } : { rate: 40, pose: { ...CAST['ravan.throw'][0], spine: [24, -18, 0], armR: [-96, 0, -4], y: -0.16 } };

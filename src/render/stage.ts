@@ -19,7 +19,7 @@ import { Helper } from './helper';
 import { Cutscene } from './cutscene';
 import { moreToCome } from '../sim/gang';
 import { GangFx } from './gangFx';
-import { filmVictim } from './gangScenes';
+import { filmCaster, filmVictim } from './gangScenes';
 import { GuptaKit } from './gupta';
 import { Arms } from './arms';
 import { Post } from './post';
@@ -243,7 +243,7 @@ export class Stage {
     });
     if (this.slip) { const k = Math.exp(-realMs / 45); for (let i = 0; i < 4; i++) this.slip[i] *= k; }
     this.company(f, dt, c, held);
-    if (f.scene && f.scene.t > 0) { const o = f.scene.side ? 0 : 1; filmVictim(f.scene.who, f.scene.t, c, f.fighters[f.scene.side].x <= f.fighters[o].x ? 1 : -1, this.views[o].model.root); }
+    if (f.scene && f.scene.t > 0) { const o = f.scene.side ? 0 : 1; filmVictim(f.scene.who, f.scene.t, c, f.fighters[f.scene.side].x <= f.fighters[o].x ? 1 : -1, this.views[o].model.root); const cast = f.scene.mate ? this.mates[f.scene.side]?.v : this.views[f.scene.side]; if (cast) filmCaster(f.scene.who, f.scene.t, c, f.fighters[f.scene.side].x <= f.fighters[o].x ? 1 : -1, cast.model.root, cast.model.cel.userData.flash.value); }
     detail.uClock.value = c; if (f.fighters.some((p) => p.id === 'gupta' || p.mate === 'gupta')) this.kit.update(f, this.views, f.scene ? (f.scene.mate ? this.mates[f.scene.side]?.v : this.views[f.scene.side]) : undefined, c, dt, this.blow);
     this.gang.update(f, this.views, c, dt, !!this.playing || this.entering !== null);
     if (this.playing) this.arms.clear(); else this.arms.update(f, this.views, dt);
